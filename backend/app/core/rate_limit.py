@@ -154,6 +154,13 @@ def limit_reset_password(request: Request) -> None:
     enforce_rate_limit(f"reset:ip:{client_ip(request)}", RESET_PASSWORD_PER_IP, 3600)
 
 
+WAITLIST_PER_USER = 10
+
+
+def limit_waitlist(user_id: str) -> None:
+    enforce_rate_limit(f"waitlist:user:{user_id}", WAITLIST_PER_USER, 60)
+
+
 def limit_password_check(request: Request, user_id: str, settings: Settings | None = None) -> None:
     """A signed-in password check: the sign-in limit, per address and per account.
 

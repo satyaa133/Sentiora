@@ -3,8 +3,7 @@ import { IconPlus } from "@shared/ui";
 const QUESTIONS: Array<{ q: string; a: string }> = [
   {
     q: "Is Sentiora free?",
-    // TODO: pricing has not been decided; do not invent an answer.
-    a: "[TODO]",
+    a: "Yes, there's a free plan: search and instant answers without limits, plus 10 AI answers a day. Paid plans will give you more AI answers, summaries and saves. They haven't started, so nothing is charged today.",
   },
   {
     q: "Does it read my browsing history?",

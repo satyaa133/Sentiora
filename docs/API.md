@@ -102,7 +102,7 @@ per-account login back-off is still kept per process.
 
 ## Endpoints
 
-25 endpoints. Request and response models are in `api/openapi.json`.
+26 endpoints. Request and response models are in `api/openapi.json`.
 Prometheus metrics are served at `GET /metrics` (outside `/api/`, not in the
 OpenAPI schema; nginx doesn't forward it).
 
@@ -230,6 +230,12 @@ Body: `question` (2–2000 chars; stored only as a SHA-256 hash), `answer_mode`
 (`1` or `-1`), optional `comment` (≤ 1000 chars), `source_chunk_ids` (≤ 20
 UUIDs). Returns `{id, rating, created_at}`.
 
+### Plans (`/api/v1/plans`)
+
+| Method | Path | Auth | Purpose |
+| ------ | ---- | ---- | ------- |
+| POST | `/waitlist` | Bearer | Join the waitlist for a paid plan. Body `{"plan": "student" \| "plus" \| "pro", "interval": "monthly" \| "yearly"}`; joining again updates the choice. 10 a minute per user |
+
 ### Dashboard (`/api/v1/dashboard`)
 
 | Method | Path | Auth | Purpose |
@@ -255,6 +261,7 @@ UUIDs). Returns `{id, rating, created_at}`.
 | `PRIVACY_CONSENT_REQUIRED` | 403 | An AI feature (AI answer, Summarise) without consent to the current privacy notice |
 | `AUTH_ACCOUNT_DISABLED` | 403 | Account disabled |
 | `AUTH_EMAIL_ALREADY_EXISTS` | 409 | Registering an email that exists |
+| `EMAIL_UNAVAILABLE` | 503 | Password reset asked for on a server with no email provider |
 | `AUTH_LOGIN_THROTTLED` | 429 | Too many failed logins for the account |
 | `USER_PROFILE_NOT_FOUND` | 404 | Profile missing |
 | `MEMORY_ITEM_NOT_FOUND` | 404 | Memory doesn't exist or isn't the user's |

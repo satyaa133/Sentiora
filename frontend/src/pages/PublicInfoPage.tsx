@@ -1,9 +1,8 @@
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
-
-import { IconAlert, Logo, ThemeToggle, buttonClasses } from "@shared/ui";
+import { IconAlert } from "@shared/ui";
 
 import PublicFooter from "../components/public/PublicFooter";
+import PublicHeader from "../components/public/PublicHeader";
 import RichText from "../components/public/RichText";
 import { legalReviewed } from "../content/company";
 import { PUBLIC_PAGES, type Block } from "../content/legal/pages";
@@ -79,31 +78,7 @@ export default function PublicInfoPage({ path }: { path: string }) {
   if (!page) return <NotFound />;
   return (
     <div className="flex min-h-screen flex-col bg-bg text-fg">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-btn focus:bg-surface focus:px-4 focus:py-2"
-      >
-        Skip to content
-      </a>
-      <header className="border-b border-line">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link to="/" aria-label="Sentiora home" className="touch-target inline-flex shrink-0 rounded-btn">
-            <Logo size={21} />
-          </Link>
-          <div className="flex items-center gap-1 sm:gap-2">
-            <ThemeToggle variant="icon" />
-            <Link
-              to="/login"
-              className="inline-flex h-11 items-center rounded-btn px-3 text-[15px] text-fg hover:bg-raised"
-            >
-              Log in
-            </Link>
-            <Link to="/signup" className={buttonClasses("primary", "md")}>
-              Sign up
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader />
       <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
         {page.legal && !legalReviewed() ? (
           <p

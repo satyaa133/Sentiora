@@ -79,7 +79,7 @@ const STEPS: ReactNode[] = [
 ];
 
 /**
- * "What happens to a page you visit" (DESIGN.md §9.5). The copy matches the
+ * "What happens when you save a page" (DESIGN.md §9.5). The copy matches the
  * extension: the privacy check runs in the content script before any message
  * or network request, and signed-out sessions send nothing (see Phase 8 tests).
  */
@@ -87,7 +87,7 @@ export default function PrivacyFlow() {
   return (
     <figure className="mt-16" aria-labelledby="privacy-flow-title">
       <figcaption id="privacy-flow-title" className="font-display text-[24px] font-bold tracking-tight text-fg">
-        What happens to a page you visit
+        What happens when you save a page
       </figcaption>
       <ol className="mt-6 flex flex-col lg:flex-row lg:items-stretch">
         {STEPS.map((step, i) => (

@@ -1348,6 +1348,52 @@
           }
         ]
       }
+    },
+    "/api/v1/plans/waitlist": {
+      "post": {
+        "tags": [
+          "Plans"
+        ],
+        "summary": "Join the waitlist for a paid plan (joining again updates the choice)",
+        "operationId": "join_waitlist_api_v1_plans_waitlist_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaitlistChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIResponse_WaitlistChoice_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1491,6 +1537,26 @@
           "data"
         ],
         "title": "APIResponse[RegisterResponseData]"
+      },
+      "APIResponse_WaitlistChoice_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/WaitlistChoice"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "APIResponse[WaitlistChoice]"
       },
       "APIResponse_list_SearchHit__": {
         "properties": {
@@ -3178,6 +3244,33 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WaitlistChoice": {
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "student",
+              "plus",
+              "pro"
+            ],
+            "title": "Plan"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "monthly",
+              "yearly"
+            ],
+            "title": "Interval"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "interval"
+        ],
+        "title": "WaitlistChoice"
       }
     },
     "securitySchemes": {

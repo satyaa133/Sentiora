@@ -18,6 +18,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
     title: "Product",
     links: [
       { label: "How it works", href: "/#how-it-works" },
+      { label: "Pricing", href: "/pricing" },
       { label: "Privacy", href: "/#privacy" },
       { label: "Questions", href: "/#faq" },
     ],

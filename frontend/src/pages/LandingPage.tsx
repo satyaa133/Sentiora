@@ -10,6 +10,7 @@ import ExtensionClip from "../components/landing/ExtensionClip";
 import Faq from "../components/landing/Faq";
 import Hero from "../components/landing/Hero";
 import LandingNav from "../components/landing/LandingNav";
+import PricingSection from "../components/landing/PricingSection";
 import PrivacySection from "../components/landing/PrivacySection";
 import ScrollStory from "../components/landing/ScrollStory";
 import PublicFooter from "../components/public/PublicFooter";
@@ -64,6 +65,7 @@ export default function LandingPage() {
         <ExtensionClip />
         <AskBand />
         <PrivacySection />
+        <PricingSection />
         <Faq />
 
         <section aria-labelledby="cta-heading" className="px-4 pb-20 sm:px-6 sm:pb-28">

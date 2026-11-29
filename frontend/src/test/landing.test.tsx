@@ -56,6 +56,7 @@ describe("LandingPage", () => {
       "Watch it save a real page.",
       "Ask your own library, not the whole internet.",
       "Your memory stays yours.",
+      "Start free.",
       "Questions",
       "Give your reading a memory.",
     ]);
@@ -76,12 +77,13 @@ describe("LandingPage", () => {
     }
   });
 
-  it("uses native details for the FAQ and leaves pricing as TODO", () => {
+  it("uses native details for the FAQ and answers what it costs", () => {
     stubReducedMotion(false);
     renderLanding();
     const faq = screen.getByRole("region", { name: "Questions" });
     expect(faq.querySelectorAll("details")).toHaveLength(4);
-    expect(within(faq).getByText("[TODO]")).toBeInTheDocument();
+    expect(within(faq).getByText(/there's a free plan/)).toBeInTheDocument();
+    expect(faq.textContent).not.toContain("TODO");
   });
 
   it("stacks the scroll story when reduced motion is preferred", () => {
@@ -149,7 +151,7 @@ describe("landing header", () => {
       "Extension",
       "Ask",
       "Privacy",
-      "FAQ",
+      "Pricing", "FAQ",
     ]);
     expect(screen.queryByText(/Echo saved/)).not.toBeInTheDocument();
     act(() => emitEcho({ type: "landing-saved", total: 3 }));
@@ -287,7 +289,7 @@ describe("privacy", () => {
     for (const title of ["You stay in control", "Sensitive pages are skipped", "Export or delete anytime"]) {
       expect(within(section).getByRole("heading", { name: title })).toBeInTheDocument();
     }
-    const flow = within(section).getByRole("figure", { name: "What happens to a page you visit" });
+    const flow = within(section).getByRole("figure", { name: "What happens when you save a page" });
     expect(within(flow).getByText("nothing is sent anywhere")).toBeInTheDocument();
     expect(within(flow).getByText("clean text, title, link and basic page details")).toBeInTheDocument();
     expect(flow.textContent).not.toMatch(/only clean text|link only/i);

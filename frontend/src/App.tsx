@@ -15,6 +15,7 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const Login = lazy(() => import("./pages/Login"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
+const Pricing = lazy(() => import("./pages/Pricing"));
 const PublicInfoPage = lazy(() => import("./pages/PublicInfoPage"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const SignUp = lazy(() => import("./pages/SignUp"));
@@ -36,6 +37,7 @@ export default function App() {
               <Route path="signup" element={<SignUp />} />
               <Route path="forgot-password" element={<ForgotPassword />} />
               <Route path="reset-password" element={<ResetPassword />} />
+              <Route path="pricing" element={<Pricing />} />
               {INFO_PATHS.map((path) => (
                 <Route key={path} path={path} element={<PublicInfoPage path={`/${path}`} />} />
               ))}
