@@ -6,8 +6,8 @@ Sentiora stores what people read, so security problems are taken seriously.
 
 Don't open a public issue, pull request or discussion for a security problem.
 
-Report it privately to a maintainer (@Vansh2802 or @satyaa133) by direct
-message. Include:
+Report it privately by email to support@sentiora.space, or to a maintainer
+(`@Vansh2802` or `@satyaa133`) by direct message. Include:
 
 - what the problem is and what an attacker could do with it
 - steps to reproduce, or a proof of concept

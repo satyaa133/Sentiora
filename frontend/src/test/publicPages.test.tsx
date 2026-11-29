@@ -61,6 +61,25 @@ describe("company and legal pages (W4)", () => {
   });
 });
 
+describe("contact page", () => {
+  it("gives one mail address, once, while every topic shares it", () => {
+    const { container } = open("/contact");
+    const mails = [...container.querySelectorAll('a[href^="mailto:"]')];
+    expect(mails.map((mail) => mail.getAttribute("href"))).toEqual(["mailto:support@sentiora.space"]);
+    for (const topic of [/account/, /privacy/, /complaints/, /security/]) {
+      expect(container.querySelector("main")?.textContent).toMatch(topic);
+    }
+  });
+
+  it("shows the address on the pages that promise one", () => {
+    for (const path of ["/privacy-policy", "/terms", "/refunds", "/security"]) {
+      const { container } = open(path);
+      expect(container.querySelector('a[href="mailto:support@sentiora.space"]'), path).not.toBeNull();
+      cleanup();
+    }
+  });
+});
+
 describe("footer", () => {
   it("links every company and legal page", () => {
     const hrefs = FOOTER_COLUMNS.flatMap((column) => column.links.map((link) => link.href));
