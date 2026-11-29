@@ -17,7 +17,9 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import time
+from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 from tests.testdb import (
@@ -59,6 +61,8 @@ def main() -> int:
 
     redis_url = _e2e_redis_url()
     port = os.environ.get("E2E_API_PORT", "8100")
+    outbox = Path(tempfile.gettempdir()) / f"sentiora-e2e-outbox-{port}.jsonl"
+    outbox.unlink(missing_ok=True)
     frontend_origin = os.environ.get("E2E_FRONTEND_ORIGIN", "http://localhost:5180")
     env = {
         **os.environ,
@@ -73,6 +77,12 @@ def main() -> int:
         "OPENROUTER_API_KEY": "",
         "OPENROUTER_API_KEY_2": "",
         "GROQ_API_KEY": "",
+        # A fake key and a fake sender (tests/e2e_email.py): a developer's real
+        # email key never reaches this stack.
+        "RESEND_API_KEY": "e2e-fake-key",
+        "EMAIL_FROM": "Sentiora <e2e@example.com>",
+        "APP_BASE_URL": frontend_origin,
+        "E2E_OUTBOX": str(outbox),
         "RATE_LIMIT_REGISTER_PER_MINUTE": "1000",
         "RATE_LIMIT_LOGIN_PER_MINUTE": "1000",
         "RATE_LIMIT_CHAT_PER_MINUTE": "1000",
@@ -94,12 +104,12 @@ def main() -> int:
 
     procs = [
         subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", port],
+            [sys.executable, "-m", "tests.e2e_email", "api", port],
             env=env,
         )
     ]
     if with_worker:
-        procs.append(subprocess.Popen([sys.executable, "-m", "app.workers.worker"], env=env))
+        procs.append(subprocess.Popen([sys.executable, "-m", "tests.e2e_email", "worker"], env=env))
 
     def shutdown(*_: object) -> None:
         for proc in procs:

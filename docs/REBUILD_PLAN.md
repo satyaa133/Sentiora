@@ -725,7 +725,7 @@ responses keep the envelope.
 | S8 | `DELETE /api/v1/users/me` | New (D15). Body: `password`. Hard-deletes the user, their memories, chunks, questions, feedback, `llm_usage` rows, sessions and refresh tokens, and their answer-cache keys. 200; 401 `AUTH_INVALID_CREDENTIALS` for a wrong password. |
 | S7 | `POST /api/v1/chat`, `POST /api/v1/chat/stream` (`answer_mode: "ai"`), `POST /api/v1/memory-items/{id}/enrich` | New error code `PRIVACY_CONSENT_REQUIRED` (403) when the user hasn't accepted the current notice. |
 | W2 | `PATCH /api/v1/users/me/profile` | New. Body: `display_name?` (1–80), `timezone?` (IANA name). 200 with the profile; 422 otherwise. |
-| W3 | `POST /api/v1/auth/forgot-password` | Now sends a reset email. Same 202 for every address. |
+| W3 | `POST /api/v1/auth/forgot-password` | Now sends a reset email. Same 202 for every address; 429 `RATE_LIMITED`; 503 `EMAIL_UNAVAILABLE` when the server has no email provider. |
 | W3 | `POST /api/v1/auth/reset-password` | Now works. 200; 400 `AUTH_RESET_TOKEN_INVALID` when unknown, used or expired. |
 | W5 | `POST /api/v1/plans/waitlist` | New. Body: `plan`, `interval`. 200; joining again updates the choice. |
 | W8 | `POST /api/v1/auth/verify-email`, `POST /api/v1/auth/resend-verification` | New. Fields and error codes set in W8's own plan commit. |

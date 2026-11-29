@@ -103,7 +103,7 @@ class ForgotPasswordRequest(BaseModel):
 
 
 class ResetPasswordRequest(BaseModel):
-    reset_token: str
+    reset_token: str = Field(min_length=1, max_length=128)
     new_password: StrongPassword
 
 

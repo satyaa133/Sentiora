@@ -49,7 +49,7 @@ AI_PROVIDER_ERRORS = Counter(
 )
 
 # Same names as app/workers/queue.py (capture, enrich, pre-S5 queue).
-QUEUE_NAMES = ("sentiora.capture", "sentiora.enrich", "sentiora.default")
+QUEUE_NAMES = ("sentiora.email", "sentiora.capture", "sentiora.enrich", "sentiora.default")
 
 
 @contextmanager

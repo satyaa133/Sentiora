@@ -7,6 +7,7 @@ when Redis is down, each process falls back to its own in-memory window.
 
 from __future__ import annotations
 
+import hashlib
 import threading
 import time
 import uuid
@@ -134,6 +135,23 @@ def limit_login(request: Request, settings: Settings | None = None) -> None:
         cfg.rate_limit_login_per_minute,
         60,
     )
+
+
+# Emails cost money and can be used to annoy someone, so both are per hour (W3).
+FORGOT_PASSWORD_PER_EMAIL = 3
+FORGOT_PASSWORD_PER_IP = 10
+RESET_PASSWORD_PER_IP = 10
+
+
+def limit_forgot_password(request: Request, email: str) -> None:
+    """Counts every request the same, whether or not the address has an account."""
+    enforce_rate_limit(f"forgot:ip:{client_ip(request)}", FORGOT_PASSWORD_PER_IP, 3600)
+    address = hashlib.sha256(email.strip().lower().encode("utf-8")).hexdigest()
+    enforce_rate_limit(f"forgot:email:{address}", FORGOT_PASSWORD_PER_EMAIL, 3600)
+
+
+def limit_reset_password(request: Request) -> None:
+    enforce_rate_limit(f"reset:ip:{client_ip(request)}", RESET_PASSWORD_PER_IP, 3600)
 
 
 def limit_password_check(request: Request, user_id: str, settings: Settings | None = None) -> None:

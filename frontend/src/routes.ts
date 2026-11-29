@@ -16,7 +16,7 @@ export function isDashboardPath(pathname: string): boolean {
 }
 
 /** Public pages with their own route; anything else that isn't an app tab is a 404. */
-const PUBLIC_PATHS = ["", "login", "signup", "forgot-password", "onboarding", "dev/components"];
+const PUBLIC_PATHS = ["", "login", "signup", "forgot-password", "reset-password", "onboarding", "dev/components"];
 
 export function isKnownPath(pathname: string): boolean {
   const segment = pathname.replace(/^\/+|\/+$/g, "");

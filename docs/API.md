@@ -121,8 +121,8 @@ OpenAPI schema; nginx doesn't forward it).
 | POST | `/refresh-token` | — | New token pair from a refresh token |
 | POST | `/logout` | Bearer | Revoke the user's refresh tokens |
 | GET | `/me` | Bearer | Signed-in user's identity, with `privacy_consent_version` and `privacy_consent_current` |
-| POST | `/forgot-password` | — | Request a reset link; always 202 |
-| POST | `/reset-password` | — | Set a new password with a reset token |
+| POST | `/forgot-password` | — | Request a reset link by email; the same 202 for every address. 429 past 3 an hour per address or 10 per IP; 503 `EMAIL_UNAVAILABLE` when the server has no email provider |
+| POST | `/reset-password` | — | Set a new password with the emailed token (single use, 30 minutes). Ends every session; 400 `AUTH_RESET_TOKEN_INVALID` when unknown, used or expired; 10 an hour per IP |
 | PUT | `/change-password` | Bearer | Change password (current password required; 401 `AUTH_INVALID_CREDENTIALS` when wrong). Ends every session; rate-limited like sign-in, per address and per account. New passwords are at most 72 bytes |
 
 ### Users (`/api/v1/users`)
