@@ -69,11 +69,14 @@ describe("LandingPage", () => {
     expect(container.textContent).not.toMatch(/automatically|in the background|saves the pages you open/i);
   });
 
-  it("links Add to Chrome to sign-up until a store URL exists", () => {
+  it("says Get started free and opens sign-up until a store URL exists", () => {
     stubReducedMotion(false);
     renderLanding();
-    for (const link of screen.getAllByRole("link", { name: /Add to Chrome/ })) {
-      expect(link).toHaveAttribute("href", "/onboarding");
+    expect(screen.queryByRole("link", { name: /Add to Chrome/ })).toBeNull();
+    const links = screen.getAllByRole("link", { name: /Get started free/ });
+    expect(links.length).toBeGreaterThanOrEqual(3);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", "/signup");
     }
   });
 

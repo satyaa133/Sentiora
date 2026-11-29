@@ -32,7 +32,7 @@ test("Footer links open their page at the top, and back to a landing section", a
 test("Header fits a tablet", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 900 });
   await page.goto("/");
-  const button = page.getByRole("banner").getByRole("link", { name: "Add to Chrome" });
+  const button = page.getByRole("banner").getByRole("link", { name: "Get started free" });
   const box = await button.boundingBox();
   expect((box?.x ?? 999) + (box?.width ?? 0)).toBeLessThanOrEqual(800);
 });

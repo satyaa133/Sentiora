@@ -66,14 +66,8 @@ export default function PublicInfoPage({ path }: { path: string }) {
   const page = PUBLIC_PAGES.find((candidate) => candidate.path === path);
 
   useEffect(() => {
-    if (!page) return;
-    const before = document.title;
-    document.title = `${page.title} · Sentiora`;
     window.scrollTo(0, 0);
-    return () => {
-      document.title = before;
-    };
-  }, [page]);
+  }, [path]);
 
   if (!page) return <NotFound />;
   return (

@@ -25,12 +25,7 @@ export default function Pricing() {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
-    const before = document.title;
-    document.title = "Pricing · Sentiora";
     window.scrollTo(0, 0);
-    return () => {
-      document.title = before;
-    };
   }, []);
 
   async function join(plan: Plan) {

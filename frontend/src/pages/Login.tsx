@@ -123,16 +123,6 @@ export default function Login() {
           {isLoading ? "Signing in" : "Sign in"}
         </Button>
       </form>
-
-      <div className="my-5 flex items-center gap-3 text-sm text-muted">
-        <span className="h-px flex-1 bg-line" />
-        or
-        <span className="h-px flex-1 bg-line" />
-      </div>
-
-      <Button variant="secondary" fullWidth disabled>
-        Continue with Google (coming soon)
-      </Button>
     </AuthLayout>
   );
 }

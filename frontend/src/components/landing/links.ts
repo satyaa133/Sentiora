@@ -3,10 +3,10 @@
  * fall back to safe in-app targets until real URLs exist.
  */
 
-// TODO: Chrome Web Store listing URL. Until it exists, "Add to Chrome" opens sign-up
-// (the previous "Get started" destination).
+// The Chrome Web Store listing, once it exists (S10). Until then the main button
+// reads "Get started free" and opens sign-up.
 export const CHROME_STORE_URL: string | null = null;
-export const ADD_TO_CHROME_FALLBACK_PATH = "/onboarding";
+export const GET_STARTED_PATH = "/signup";
 
 export interface FooterColumn {
   title: string;
@@ -43,6 +43,6 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   },
 ];
 
-// TODO: a real 10-15s screen recording of the extension (DESIGN.md §9.4). While null,
+// A real 10-15s screen recording of the extension (DESIGN.md §9.4). While null,
 // the landing page shows the animated stand-in.
 export const EXTENSION_CLIP_VIDEO: { src: string; poster: string } | null = null;

@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 
-import { assertReadyForLaunch } from "../scripts/launch-check.mjs";
+import { assertReadyForLaunch, isPublicAppUrl } from "../scripts/launch-check.mjs";
+import { sitemapPaths } from "./src/pageMeta";
 
 const rootDirectory = dirname(fileURLToPath(import.meta.url));
 
@@ -21,8 +22,41 @@ function launchCheck(): Plugin {
   };
 }
 
+/** robots.txt and sitemap.xml: only a public address may be listed by search engines. */
+function seoFiles(): Plugin {
+  let appUrl = "";
+  return {
+    name: "sentiora-seo-files",
+    apply: "build",
+    configResolved(config) {
+      const env = loadEnv(config.mode, resolve(rootDirectory, ".."), "VITE_");
+      appUrl = (process.env.VITE_APP_URL || env.VITE_APP_URL || "").replace(/\/$/, "");
+    },
+    generateBundle() {
+      const listed = isPublicAppUrl(appUrl);
+      this.emitFile({
+        type: "asset",
+        fileName: "robots.txt",
+        source: listed
+          ? `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${appUrl}/sitemap.xml\n`
+          : "User-agent: *\nDisallow: /\n",
+      });
+      if (!listed) return;
+      const urls = sitemapPaths().map((path) => `  <url><loc>${appUrl}${path}</loc></url>`);
+      this.emitFile({
+        type: "asset",
+        fileName: "sitemap.xml",
+        source:
+          '<?xml version="1.0" encoding="UTF-8"?>\n' +
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+          `${urls.join("\n")}\n</urlset>\n`,
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), launchCheck()],
+  plugins: [react(), launchCheck(), seoFiles()],
   envDir: resolve(rootDirectory, ".."),
   test: {
     environment: "jsdom",

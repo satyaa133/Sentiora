@@ -1,24 +1,26 @@
-import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { buttonClasses, cx } from "@shared/ui";
+import { IconArrowRight, buttonClasses, cx } from "@shared/ui";
 import type { ButtonSize, ButtonVariant } from "@shared/ui";
 
-import { ADD_TO_CHROME_FALLBACK_PATH, CHROME_STORE_URL } from "./links";
+import { GET_STARTED_PATH, CHROME_STORE_URL } from "./links";
 
 interface AddToChromeButtonProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
   className?: string;
-  children?: ReactNode;
+  /** An arrow after the label. */
+  arrow?: boolean;
 }
 
+/** Opens the store listing once it exists; until then it says what it does: sign up. */
 export default function AddToChromeButton({
   variant = "primary",
   size = "md",
   className,
-  children = "Add to Chrome",
+  arrow = false,
 }: AddToChromeButtonProps) {
+  const icon = arrow ? <IconArrowRight size={18} /> : null;
   const classes = cx(buttonClasses(variant, size), className);
   if (CHROME_STORE_URL) {
     return (
@@ -29,13 +31,15 @@ export default function AddToChromeButton({
         className={classes}
         data-echo-point=""
       >
-        {children}
+        Add to Chrome
+        {icon}
       </a>
     );
   }
   return (
-    <Link to={ADD_TO_CHROME_FALLBACK_PATH} className={classes} data-echo-point="">
-      {children}
+    <Link to={GET_STARTED_PATH} className={classes} data-echo-point="">
+      Get started free
+      {icon}
     </Link>
   );
 }

@@ -24,6 +24,9 @@ ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 # legal pages: scripts/launch-check.mjs fails the build otherwise.
 ARG VITE_APP_URL=""
 ENV VITE_APP_URL=${VITE_APP_URL}
+# Browser error reports; off when empty.
+ARG VITE_SENTRY_DSN=""
+ENV VITE_SENTRY_DSN=${VITE_SENTRY_DSN}
 RUN npm run build --workspace frontend
 
 

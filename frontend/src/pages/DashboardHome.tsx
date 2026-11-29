@@ -12,6 +12,7 @@ import SearchView from "../components/views/SearchView";
 import AskSentioraView from "../components/views/AskSentioraView";
 import ConnectedSourcesView from "../components/views/ConnectedSourcesView";
 import PrivacyCenterView from "../components/views/PrivacyCenterView";
+import ErrorBoundary from "../components/ErrorBoundary";
 import AccountSettingsView from "../components/views/AccountSettingsView";
 import AddMemoryModal from "../components/AddMemoryModal";
 import { useAuth } from "../context/AuthContext";
@@ -38,7 +39,10 @@ const PAGE_HEADINGS: Partial<Record<NavTab, { title: string; subtitle: string }>
     subtitle: "What your memory holds, what needs attention, and what to ask next.",
   },
   timeline: { title: "Timeline", subtitle: "Everything you've saved, newest first." },
-  search: { title: "Search", subtitle: "Find a memory by what it said, its title or its address." },
+  search: {
+    title: "Search",
+    subtitle: "Find a memory by what it said, its title or its address.",
+  },
   sources: {
     title: "Sources",
     subtitle: "See how to save, and upload files.",
@@ -84,7 +88,10 @@ export default function DashboardHome() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [deleteCount, setDeleteCount] = useState(0);
   const [askLaunch, setAskLaunch] = useState<AskLaunch | null>(null);
-  const [timelinePreset, setTimelinePreset] = useState<{ id: number; preset: TimelinePreset }>({
+  const [timelinePreset, setTimelinePreset] = useState<{
+    id: number;
+    preset: TimelinePreset;
+  }>({
     id: 0,
     preset: {},
   });
@@ -213,96 +220,98 @@ export default function DashboardHome() {
               : "relative min-h-0 flex-1 overflow-y-auto pb-36"
           }
         >
-          {activeTab === "dashboard" && (
-            <HomeView
-              name={displayName}
-              items={items}
-              isLoading={isLoading}
-              loadError={loadError}
-              isSyncing={isSyncing}
-              status={toast}
-              searchQuery={searchQuery}
-              onSearchQueryChange={setSearchQuery}
-              onRetry={() => void loadMemoryFeed()}
-              onSync={() => void handleManualSync()}
-              onAddMemory={() => setIsAddModalOpen(true)}
-              onSelectItem={setSelectedItem}
-              onAsk={askAbout}
-              onOpenPalette={() => setPaletteOpen(true)}
-              onViewTimeline={() => setActiveTab("timeline")}
-              statsRefreshKey={viewRefreshKey}
-            />
-          )}
+          <ErrorBoundary scope="view" resetKey={activeTab}>
+            {activeTab === "dashboard" && (
+              <HomeView
+                name={displayName}
+                items={items}
+                isLoading={isLoading}
+                loadError={loadError}
+                isSyncing={isSyncing}
+                status={toast}
+                searchQuery={searchQuery}
+                onSearchQueryChange={setSearchQuery}
+                onRetry={() => void loadMemoryFeed()}
+                onSync={() => void handleManualSync()}
+                onAddMemory={() => setIsAddModalOpen(true)}
+                onSelectItem={setSelectedItem}
+                onAsk={askAbout}
+                onOpenPalette={() => setPaletteOpen(true)}
+                onViewTimeline={() => setActiveTab("timeline")}
+                statsRefreshKey={viewRefreshKey}
+              />
+            )}
 
-          {heading ? (
-            <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-10">
-              <header className="mb-8">
-                <h1 className="font-display text-[28px] font-bold tracking-tight sm:text-page-title">
-                  {heading.title}
-                </h1>
-                <p className="mt-1 text-[16px] text-muted">{heading.subtitle}</p>
-                {toast ? (
-                  <p role="status" className="mt-2 text-[15px] text-muted">
-                    {toast}
-                  </p>
-                ) : null}
-              </header>
+            {heading ? (
+              <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-10">
+                <header className="mb-8">
+                  <h1 className="font-display text-[28px] font-bold tracking-tight sm:text-page-title">
+                    {heading.title}
+                  </h1>
+                  <p className="mt-1 text-[16px] text-muted">{heading.subtitle}</p>
+                  {toast ? (
+                    <p role="status" className="mt-2 text-[15px] text-muted">
+                      {toast}
+                    </p>
+                  ) : null}
+                </header>
 
-              {activeTab === "intelligence" && (
-                <IntelligenceView
-                  items={items}
-                  isLoading={isLoading}
-                  loadError={loadError}
-                  refreshKey={viewRefreshKey}
-                  onRetry={() => void loadMemoryFeed()}
-                  onAsk={openAsk}
-                  onOpenTimeline={openTimeline}
-                  onSelectItem={setSelectedItem}
-                />
-              )}
+                {activeTab === "intelligence" && (
+                  <IntelligenceView
+                    items={items}
+                    isLoading={isLoading}
+                    loadError={loadError}
+                    refreshKey={viewRefreshKey}
+                    onRetry={() => void loadMemoryFeed()}
+                    onAsk={openAsk}
+                    onOpenTimeline={openTimeline}
+                    onSelectItem={setSelectedItem}
+                  />
+                )}
 
-              {activeTab === "timeline" && (
-                <MemoryTimelineView
-                  key={timelinePreset.id}
-                  preset={timelinePreset.preset}
-                  refreshKey={viewRefreshKey}
-                  onSelectItem={setSelectedItem}
-                  onAskAbout={askAboutItem}
-                />
-              )}
+                {activeTab === "timeline" && (
+                  <MemoryTimelineView
+                    key={timelinePreset.id}
+                    preset={timelinePreset.preset}
+                    refreshKey={viewRefreshKey}
+                    onSelectItem={setSelectedItem}
+                    onAskAbout={askAboutItem}
+                  />
+                )}
 
-              {activeTab === "search" && (
-                <SearchView
-                  items={items}
-                  isLoading={isLoading}
-                  loadError={loadError}
-                  onRetry={() => void loadMemoryFeed()}
-                  onSelectItem={setSelectedItem}
-                />
-              )}
+                {activeTab === "search" && (
+                  <SearchView
+                    items={items}
+                    isLoading={isLoading}
+                    loadError={loadError}
+                    onRetry={() => void loadMemoryFeed()}
+                    onSelectItem={setSelectedItem}
+                  />
+                )}
 
-              {activeTab === "sources" && (
-                <ConnectedSourcesView
-                  items={items}
-                  onRefreshFeed={() => loadMemoryFeed(true)}
-                  onAskAboutSource={askAboutSource}
-                />
-              )}
+                {activeTab === "sources" && (
+                  <ConnectedSourcesView
+                    items={items}
+                    onRefreshFeed={() => loadMemoryFeed(true)}
+                    onAskAboutSource={askAboutSource}
+                  />
+                )}
 
-              {activeTab === "privacy" && <PrivacyCenterView />}
+                {activeTab === "privacy" && <PrivacyCenterView />}
 
-              {activeTab === "settings" && <AccountSettingsView />}
-            </div>
-          ) : null}
+                {activeTab === "settings" && <AccountSettingsView />}
+              </div>
+            ) : null}
 
-          {isAsk && (
-            <AskSentioraView
-              items={items}
-              launch={askLaunch}
-              onLaunchConsumed={clearAskLaunch}
-              onOpenMemory={openMemoryById}
-            />
-          )}
+            {isAsk && (
+              <AskSentioraView
+                items={items}
+                launch={askLaunch}
+                onLaunchConsumed={clearAskLaunch}
+                onOpenMemory={openMemoryById}
+              />
+            )}
+          </ErrorBoundary>
         </main>
       </div>
 

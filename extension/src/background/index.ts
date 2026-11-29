@@ -12,6 +12,7 @@ import {
 import { isPdfUrl, isUrlBlocked, sanitizeUserBlockedDomains } from "../shared/blocklist";
 import { refreshAiChatsAllowed } from "../services/aiChats";
 import { isTrustedAppUrl } from "../shared/appUrl";
+import { initErrorTracking } from "../shared/errorTracking";
 import { aiChatName, githubRepoPage, isGitHubUrl } from "../shared/siteRules";
 import { postCapturePayload, sanitizeCapturePayload } from "../shared/captureUtils";
 import type {
@@ -20,6 +21,8 @@ import type {
   PageCaptureStatus,
   YoutubePlayerResponse,
 } from "../shared/types";
+
+initErrorTracking("background");
 
 chrome.runtime.onInstalled.addListener(() => {
   console.info("Sentiora extension background initialized.");

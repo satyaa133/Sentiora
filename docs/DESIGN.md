@@ -208,7 +208,7 @@ Use the ghost from section 4 with arms (two rounded strokes), plus props: magnif
 - Faint dot-grid background behind the right column, masked to fade out (no gradients or blobs).
 - H1 "Remember everything you **read**." The last word swaps every 2.6s: read → watch → study → skim → bookmark, with a coral underline that draws in.
 - Sub: "Sentiora saves the articles, PDFs and videos you read, then answers your questions from them, with the sources linked."
-- Buttons: "Add to Chrome" (coral, store link [TODO]) and "See how it works".
+- Buttons: "Get started free" until the store link exists, then "Add to Chrome" (coral) and "See how it works".
 - Trust row (3 dot items): Saves only when you click · Skips banking, health and login pages · Export or delete anytime.
 - **Right column: live demo card** "Try it · sample library":
   - Audience tabs: **Students (default) / Developers / Researchers**, each with its own 10-item sample library and 4 prepared Q&As.
