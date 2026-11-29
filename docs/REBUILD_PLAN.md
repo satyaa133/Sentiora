@@ -144,6 +144,7 @@ Locked unless this file is changed:
 | D19 | **Beta prices and Free limits (2026-11-29, owner).** Student ₹99/month or ₹999/year, Plus ₹249 / ₹2,499, Pro ₹599 / ₹5,999, shown as beta prices. Free: 10 AI answers/day, 15 AI summaries/day, 500 saves. The pricing page comes in W5 with a waitlist for paid plans; limits and Razorpay stay in L1 (D6 unchanged). Exporting and deleting data is free on every plan. |
 | D20 | **Sources (2026-11-29, owner).** Capture only pages the user opens, with no account access, and never save private content automatically. Substack/Medium join Web Pages; public GitHub pages are captured; AI chats are saved only on a click and only after the user turns them on. Notion and Twitter/LinkedIn are removed for now. |
 | D21 | **Click to save (2026-11-29, owner).** Pages are saved only when the user clicks Save now. Automatic saving was removed on 2026-11-09 (`8177060`), but the site and onboarding still promised it; W1 corrects the claims. The source on/off switches controlled nothing and are removed. No private-communication block group: such pages are read only if the user clicks. Automatic saving needs a new decision. |
+| D22 | **Draft protection (W4).** Facts only the owner can give live in `frontend/src/content/company.json`; pages mark missing ones. A web build for a public address fails while any is missing, including the legal review date (`npm run check:launch`). |
 | D10 | **Privacy notice at sign-up.** New users see the notice below and must accept it to create an account; the accepted version and time are stored. When the notice changes, signed-in users accept the new version before using AI features. The same text goes in the privacy policy (S10). |
 
 **Approved privacy notice (D10), version `2026-11-20`:**
@@ -163,6 +164,8 @@ own accounts use the development setup.
 | ID | Question | Needed by |
 | -- | -------- | --------- |
 | O1 | Hosting provider and monthly budget (server, managed Postgres, Redis, AI credits) | S10 |
+| O3 | Deleting a save keeps its text in the database until the account is deleted (soft delete; its search pieces and questions are erased). The draft privacy policy says so. Erase the text on deletion instead? | Launch |
+| O4 | Notes and uploads use `https://sentiora.app/...` as their address, a domain we don't own. Move new ones to `sentiora.space`, keeping old ones working? | S10 |
 | O2 | Production AI provider: D9 (Anthropic, paid) conflicts with D13 (no paid credit). Decide before S10, and update the D10 notice to name the providers actually used | S10 |
 
 ---

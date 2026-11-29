@@ -14,11 +14,16 @@ RUN npm ci --workspace frontend --include-workspace-root --ignore-scripts
 
 COPY tsconfig.base.json ./
 COPY shared ./shared
+COPY scripts/launch-check.mjs scripts/launch-check.d.mts ./scripts/
 COPY frontend ./frontend
 
 # Empty = same-origin relative API calls (/api/v1) through the nginx proxy.
 ARG VITE_API_BASE_URL=""
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+# Public address of the site (link previews). A public one also needs finished
+# legal pages: scripts/launch-check.mjs fails the build otherwise.
+ARG VITE_APP_URL=""
+ENV VITE_APP_URL=${VITE_APP_URL}
 RUN npm run build --workspace frontend
 
 

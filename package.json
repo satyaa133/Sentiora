@@ -50,6 +50,7 @@
     "verify:youtube-extension": "node scripts/verify-youtube-extension.mjs",
     "compose:up": "docker compose up -d postgres redis",
     "compose:down": "docker compose down",
+    "check:launch": "node scripts/launch-check.mjs",
     "check:secrets": "node scripts/check-client-secrets.mjs",
     "eval:rag": "node scripts/run-python.mjs -m scripts.eval_rag",
     "eval:rag:ci": "node scripts/run-python.mjs -m scripts.eval_rag --fixture --answers --quiet --fail-under hit=0.95,mrr=0.90,answer=0.75,reject=1.0",

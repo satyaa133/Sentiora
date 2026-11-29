@@ -3,12 +3,26 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
+
+import { assertReadyForLaunch } from "../scripts/launch-check.mjs";
 
 const rootDirectory = dirname(fileURLToPath(import.meta.url));
 
+/** A build for a public address fails while the legal pages are drafts (W4). */
+function launchCheck(): Plugin {
+  return {
+    name: "sentiora-launch-check",
+    apply: "build",
+    configResolved(config) {
+      const env = loadEnv(config.mode, resolve(rootDirectory, ".."), "VITE_");
+      assertReadyForLaunch(process.env.VITE_APP_URL || env.VITE_APP_URL || "");
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), launchCheck()],
   envDir: resolve(rootDirectory, ".."),
   test: {
     environment: "jsdom",

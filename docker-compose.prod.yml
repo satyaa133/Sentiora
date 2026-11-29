@@ -148,6 +148,8 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      args:
+        VITE_APP_URL: ${APP_BASE_URL:-}
     image: sentiora-web:prod
     restart: unless-stopped
     ports:

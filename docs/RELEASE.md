@@ -25,6 +25,8 @@ What the stack does:
 | `web`      | nginx (unprivileged): SPA + same-origin proxy of `/api` and `/health` | `WEB_BIND:WEB_PORT` (default `0.0.0.0:8080`) |
 | `pgadmin`  | Optional (`--profile admin`), bound to `127.0.0.1` | localhost only |
 
+- **Legal pages:** the web image won't build for a public `APP_BASE_URL` until
+  `frontend/src/content/company.json` is complete and reviewed (`npm run check:launch`).
 - **Fail-fast secrets:** compose refuses to start without `POSTGRES_PASSWORD`,
   `REDIS_PASSWORD`, `JWT_SECRET_KEY`, and `CORS_ORIGINS`. The API itself refuses
   non-development startup with the dev JWT secret, a secret shorter than 32
