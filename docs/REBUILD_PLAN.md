@@ -143,6 +143,7 @@ Locked unless this file is changed:
 | D18 | **Stage W before S10 (2026-11-29, owner).** The website is completed in series W0–W9, one at a time with the owner's OK between them. S10's browser Sentry and legal-page tasks move into W. OTP (W8) is built last; Google sign-in (W9) after it. |
 | D19 | **Beta prices and Free limits (2026-11-29, owner).** Student ₹99/month or ₹999/year, Plus ₹249 / ₹2,499, Pro ₹599 / ₹5,999, shown as beta prices. Free: 10 AI answers/day, 15 AI summaries/day, 500 saves. The pricing page comes in W5 with a waitlist for paid plans; limits and Razorpay stay in L1 (D6 unchanged). Exporting and deleting data is free on every plan. |
 | D20 | **Sources (2026-11-29, owner).** Capture only pages the user opens, with no account access, and never save private content automatically. Substack/Medium join Web Pages; public GitHub pages are captured; AI chats are saved only on a click and only after the user turns them on. Notion and Twitter/LinkedIn are removed for now. |
+| D21 | **Click to save (2026-11-29, owner).** Pages are saved only when the user clicks Save now. Automatic saving was removed on 2026-11-09 (`8177060`), but the site and onboarding still promised it; W1 corrects the claims. The source on/off switches controlled nothing and are removed. No private-communication block group: such pages are read only if the user clicks. Automatic saving needs a new decision. |
 | D10 | **Privacy notice at sign-up.** New users see the notice below and must accept it to create an account; the accepted version and time are stored. When the notice changes, signed-in users accept the new version before using AI features. The same text goes in the privacy policy (S10). |
 
 **Approved privacy notice (D10), version `2026-11-20`:**
@@ -565,15 +566,11 @@ email provider; W4 needs business details, O2 and a lawyer.
 
 **W1 — Privacy fixes in capture**
 
-- [ ] Pausing a source stops its automatic saves. The extension reads
-      `GET /users/me/source-preferences` (nothing reads the stored switches
-      today). Only `paused` means off; Save now still works. Onboarding writes
-      `paused` for available sources left unticked.
-- [ ] Built-in block group for private communication: webmail, chat apps, online
-      office documents, social messages and feeds; AI chats for automatic saves.
-      The backend list matches the extension's, with a test comparing them.
-- [ ] Privacy Center counts existing saves from those sites and offers to delete
-      them; nothing is deleted silently.
+- [ ] Every page, the onboarding and the popup say saving happens on a click (D21).
+- [ ] Source switches that control nothing are removed; Sources and onboarding list
+      only what can be saved today.
+- [ ] The backend refuses every site the extension's built-in list blocks, with a test
+      comparing the two lists.
 - [ ] No third-party images in the memory drawer; Inter is self-hosted.
 
 **W2 — Account**
@@ -635,8 +632,8 @@ email provider; W4 needs business details, O2 and a lawyer.
       and can be deleted.
 
 **Done when:** no public page has a dead link, `[TODO]` or "Coming soon"; a user can
-sign up, verify, reset and change their password, and manage their account; a paused
-source or a private page produces no save request (tested).
+sign up, verify, reset and change their password, and manage their account; no
+save request is sent without a click (tested).
 
 ### S10 — Launch readiness (remaining Phase 9) (4–6 days)
 

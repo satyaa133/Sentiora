@@ -101,9 +101,9 @@
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --duration: 200ms;
 
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", sans-serif;
   --font-display:
-    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 

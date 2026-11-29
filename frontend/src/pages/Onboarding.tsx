@@ -15,25 +15,19 @@ import {
   IconShield,
   Logo,
   SourceBadge,
-  Tag,
   cx,
 } from "@shared/ui";
 
-import { SOURCE_BADGE, SOURCE_ICONS } from "../components/sourceIcons";
 import { useAuth } from "../context/AuthContext";
 import { createMemoryItem } from "../services/memoryService";
-import {
-  SOURCE_CATALOG,
-  isSourceAvailable,
-  type SourceId,
-} from "../types/sourcePreferences";
+import { AVAILABLE_SOURCES } from "../types/sourcePreferences";
 
 type Step = 1 | 2 | 3 | 4;
 
 const STEP_LABELS: Record<Step, string> = {
   1: "Meet Sentiora",
   2: "How Saving Works",
-  3: "Choose What to Remember",
+  3: "What You Can Save",
   4: "Finish Setup",
 };
 
@@ -63,10 +57,6 @@ function PointList({
 
 export default function Onboarding() {
   const [step, setStep] = useState<Step>(1);
-  const [selectedSources, setSelectedSources] = useState<SourceId[]>([
-    "webpages",
-    "youtube",
-  ]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -78,15 +68,6 @@ export default function Onboarding() {
     }
   }, [isAuthenticated]);
 
-  function toggleSource(sourceId: SourceId) {
-    if (!isSourceAvailable(sourceId)) return;
-    setSelectedSources((prev) =>
-      prev.includes(sourceId)
-        ? prev.filter((id) => id !== sourceId)
-        : [...prev, sourceId],
-    );
-  }
-
   async function handleComplete() {
     if (!isAuthenticated) {
       navigate("/signup");
@@ -97,7 +78,7 @@ export default function Onboarding() {
     setError(null);
 
     try {
-      await completeOnboarding(selectedSources.filter(isSourceAvailable));
+      await completeOnboarding(AVAILABLE_SOURCES.map((source) => source.id));
 
       try {
         await createMemoryItem({
@@ -105,7 +86,7 @@ export default function Onboarding() {
           title: "Getting Started with Your Sentiora Memory Vault",
           url: "https://sentiora.app/welcome",
           content:
-            "Welcome to Sentiora. While you're signed in to the extension, the pages you read are saved here as clean text with their title and link. Banking, health and sign-in pages are skipped, and you can block any site in Privacy. Search for a page by what it said, or ask a question and get an answer with its sources. You can export or delete your memories anytime.",
+            "Welcome to Sentiora. Pages you save with the extension are kept here as clean text with their title and link. Banking, health and sign-in pages it recognises can't be saved, and you can block any site in Privacy. Search for a page by what it said, or ask a question and get an answer with its sources. You can export or delete your memories anytime.",
         });
       } catch {
         // Ignore if welcome memory already exists
@@ -113,7 +94,7 @@ export default function Onboarding() {
 
       navigate("/dashboard");
     } catch {
-      setError("Unable to save your source preferences. Please try again.");
+      setError("Unable to finish setup. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -237,13 +218,13 @@ export default function Onboarding() {
                   points={[
                     {
                       icon: <IconGlobe size={20} />,
-                      title: "Saves pages as you read",
-                      body: "While you're signed in, the extension saves the pages you open. You can also save one right away from the toolbar.",
+                      title: "Saves when you click",
+                      body: "Open a page, click the Sentiora extension and choose Save now. Nothing is saved on its own.",
                     },
                     {
                       icon: <IconShield size={20} />,
                       title: "Skips sensitive pages",
-                      body: "Banking, health, tax and sign-in pages are never saved. The check runs in your browser.",
+                      body: "Banking, health, tax and sign-in pages it recognises can't be saved. The check runs in your browser.",
                     },
                     {
                       icon: <IconDownload size={20} />,
@@ -271,69 +252,31 @@ export default function Onboarding() {
           {step === 3 && (
             <>
               <h1 className="mt-3 font-display text-[34px] font-bold leading-tight tracking-tight sm:text-[44px]">
-                What should Echo remember?
+                What can Echo remember?
               </h1>
               <p className="mt-3 text-[18px] text-muted">
-                Echo saves the pages you read while you&apos;re signed in. Pick what
-                matters to you; you can change this in Sources and block any site in
+                You choose what to save, one click at a time. You can block any site in
                 Privacy.
               </p>
-              <fieldset className="mt-8">
-                <legend className="sr-only">Sources</legend>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {SOURCE_CATALOG.map((source) => {
-                    const isAvailable = source.available;
-                    const isSelected =
-                      isAvailable && selectedSources.includes(source.id);
-                    const badge = SOURCE_BADGE[source.id];
-                    return (
-                      <label
-                        key={source.id}
-                        className={cx(
-                          "flex flex-col rounded-card border-2 bg-surface p-5 transition-colors",
-                          !isAvailable
-                            ? "cursor-not-allowed border-line-soft opacity-60"
-                            : isSelected
-                              ? "cursor-pointer border-accent"
-                              : "cursor-pointer border-line hover:border-muted",
-                        )}
-                      >
-                        <span className="flex items-start justify-between gap-3">
-                          {badge ? (
-                            <SourceBadge type={badge} />
-                          ) : (
-                            <span className="text-muted">
-                              {SOURCE_ICONS[source.id]}
-                            </span>
-                          )}
-                          <span className="flex items-center gap-3">
-                            {!isAvailable && <Tag>Coming soon</Tag>}
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              disabled={!isAvailable}
-                              onChange={() => toggleSource(source.id)}
-                              className={cx(
-                                "h-5 w-5 shrink-0 accent-accent",
-                                isAvailable ? "cursor-pointer" : "cursor-not-allowed",
-                              )}
-                            />
-                          </span>
-                        </span>
-                        <span className="mt-3 text-[17px] font-semibold text-fg">
-                          {source.name}
-                        </span>
-                        <span className="mt-1 text-[15px] leading-snug text-muted">
-                          {source.description}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
+              <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {AVAILABLE_SOURCES.map((source) => (
+                  <li
+                    key={source.id}
+                    className="flex flex-col items-start rounded-card border border-line bg-surface p-5"
+                  >
+                    <SourceBadge type={source.badge} />
+                    <span className="mt-3 text-[17px] font-semibold text-fg">
+                      {source.name}
+                    </span>
+                    <span className="mt-1 text-[15px] leading-snug text-muted">
+                      {source.howToSave}
+                    </span>
+                  </li>
+                ))}
+              </ul>
               <p className="mt-6 flex items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 text-[15px] text-fg">
                 <IconShield size={20} className="shrink-0 text-accent-soft-fg" />
-                Banking, health and login pages are always skipped.
+                Banking, health and login pages it recognises can't be saved.
               </p>
               <div className="mt-10 flex items-center justify-between gap-3">
                 <Button variant="ghost" onClick={() => setStep(2)}>
@@ -343,7 +286,6 @@ export default function Onboarding() {
                   size="lg"
                   trailingIcon={<IconArrowRight size={18} />}
                   onClick={continueFromSources}
-                  disabled={selectedSources.length === 0}
                 >
                   {isAuthenticated ? "Continue" : "Create account to continue"}
                 </Button>
@@ -357,18 +299,9 @@ export default function Onboarding() {
                 You&apos;re all set.
               </h1>
               <p className="mt-3 text-[18px] text-muted">
-                These sources show as active in Sources. You can pause or add more
-                anytime.
+                Install the extension, open something worth keeping and click Save now. You
+                can also add notes and upload files from Home and Sources.
               </p>
-              <div className="mt-8 rounded-card border border-line bg-surface p-5">
-                <Eyebrow>Selected sources</Eyebrow>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {selectedSources.map((sourceId) => {
-                    const source = SOURCE_CATALOG.find((item) => item.id === sourceId);
-                    return <Tag key={sourceId}>{source?.name ?? sourceId}</Tag>;
-                  })}
-                </div>
-              </div>
               {error && (
                 <p
                   role="alert"

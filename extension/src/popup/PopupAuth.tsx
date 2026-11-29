@@ -156,7 +156,7 @@ export default function PopupAuth({ onAuthChange }: PopupAuthProps) {
             {mode === "login" ? "Sign in to Sentiora" : "Create your account"}
           </h1>
           <p className="text-[15px] text-muted">
-            Saves what you read while signed in.
+            Save the pages you choose, then search and ask.
           </p>
         </div>
       </div>

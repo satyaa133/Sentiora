@@ -1,3 +1,5 @@
+import type { SourceKind } from "@shared/ui";
+
 export type SourceId =
   | "webpages"
   | "youtube"
@@ -17,95 +19,32 @@ export interface SourcePreferencesResponse {
   onboarding_completed: boolean;
 }
 
-export interface SourceCatalogItem {
+export interface SourceInfo {
   id: SourceId;
   name: string;
-  description: string;
-  type: "Automatic" | "Manual" | "Sync Integration";
-  category: "browser" | "docs" | "social" | "developer" | "ai";
-  /** False for integrations that are planned but capture nothing yet. */
-  available: boolean;
+  /** How the user saves it; nothing is ever saved on its own (D21). */
+  howToSave: string;
+  badge: SourceKind;
 }
 
-export const SOURCE_CATALOG: SourceCatalogItem[] = [
+/** What can be saved today. Planned sources are not listed (D20). */
+export const AVAILABLE_SOURCES: SourceInfo[] = [
   {
     id: "webpages",
-    name: "Web Pages",
-    description: "Capture articles, documentation, and browser pages.",
-    type: "Automatic",
-    category: "browser",
-    available: true,
+    name: "Web pages",
+    howToSave: "Open a page, click the Sentiora extension and choose Save now.",
+    badge: "web",
   },
   {
     id: "youtube",
-    name: "YouTube",
-    description: "Extract transcripts from educational videos and webinars.",
-    type: "Automatic",
-    category: "browser",
-    available: true,
+    name: "YouTube videos",
+    howToSave: "Open a video and choose Save now to keep its transcript.",
+    badge: "video",
   },
   {
     id: "pdf",
-    name: "PDFs & Documents",
-    description: "Upload research PDFs, eBooks, and text notes.",
-    type: "Manual",
-    category: "docs",
-    available: true,
-  },
-  {
-    id: "chatgpt",
-    name: "AI Conversations",
-    description: "Archive ChatGPT, Claude, and other AI chat histories.",
-    type: "Automatic",
-    category: "ai",
-    available: false,
-  },
-  {
-    id: "notion",
-    name: "Notion",
-    description: "Sync pages and databases from your Notion workspace.",
-    type: "Sync Integration",
-    category: "docs",
-    available: false,
-  },
-  {
-    id: "github",
-    name: "GitHub",
-    description: "Index READMEs, code snippets, and starred repositories.",
-    type: "Sync Integration",
-    category: "developer",
-    available: false,
-  },
-  {
-    id: "twitter",
-    name: "Twitter / LinkedIn",
-    description: "Save bookmarked threads and industry posts.",
-    type: "Sync Integration",
-    category: "social",
-    available: false,
-  },
-  {
-    id: "substack",
-    name: "Substack / Medium",
-    description: "Ingest newsletters and long-form articles.",
-    type: "Automatic",
-    category: "docs",
-    available: false,
+    name: "PDFs and files",
+    howToSave: "Save a PDF open in Chrome, or upload a PDF, text or Markdown file in Sources.",
+    badge: "pdf",
   },
 ];
-
-export const AVAILABLE_SOURCE_IDS: ReadonlySet<SourceId> = new Set(
-  SOURCE_CATALOG.filter((source) => source.available).map((source) => source.id),
-);
-
-export function isSourceAvailable(id: SourceId): boolean {
-  return AVAILABLE_SOURCE_IDS.has(id);
-}
-
-export function statusToUiLabel(
-  status: SourceStatus,
-): "Active" | "Paused" | "Ready to Connect" {
-  if (status === "active") return "Active";
-  if (status === "paused") return "Paused";
-  return "Ready to Connect";
-}

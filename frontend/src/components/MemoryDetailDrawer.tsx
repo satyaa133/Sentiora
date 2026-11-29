@@ -280,14 +280,6 @@ export default function MemoryDetailDrawer({
 
         <MemorySummary item={shown} onChanged={changed} />
 
-        {shown.thumbnail_url && (
-          <img
-            src={shown.thumbnail_url}
-            alt=""
-            className="max-h-64 w-full rounded-card border border-line object-cover"
-          />
-        )}
-
         <section aria-labelledby="memory-content-heading" className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <h3
