@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -61,12 +61,6 @@ export default function Onboarding() {
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const { isAuthenticated, completeOnboarding } = useAuth();
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      setStep((current) => (current < 3 ? 3 : current));
-    }
-  }, [isAuthenticated]);
 
   async function handleComplete() {
     if (!isAuthenticated) {

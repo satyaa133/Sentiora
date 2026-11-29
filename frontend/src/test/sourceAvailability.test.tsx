@@ -49,8 +49,24 @@ describe("Onboarding sources step", () => {
     );
   }
 
+  function next(times: number) {
+    for (let i = 0; i < times; i += 1) {
+      fireEvent.click(screen.getByRole("button", { name: /Continue/ }));
+    }
+  }
+
+  it("starts a new account at step 1 and goes through every step in order", () => {
+    renderOnboarding();
+    for (const step of ["1 of 4", "2 of 4", "3 of 4", "4 of 4"]) {
+      expect(screen.getAllByText(new RegExp(`Step ${step}`)).length).toBeGreaterThan(0);
+      if (step !== "4 of 4") next(1);
+    }
+    expect(completeOnboardingMock).not.toHaveBeenCalled();
+  });
+
   it("explains saving without switches or planned sources", async () => {
     renderOnboarding();
+    next(2);
     expect(await screen.findByText("Web pages")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByText(PLANNED)).toBeNull();
@@ -59,7 +75,7 @@ describe("Onboarding sources step", () => {
   it("finishes setup with the available sources", async () => {
     completeOnboardingMock.mockResolvedValue(undefined);
     renderOnboarding();
-    fireEvent.click(await screen.findByRole("button", { name: /Continue/ }));
+    next(3);
     fireEvent.click(screen.getByRole("button", { name: /Go to Home/ }));
 
     await waitFor(() => expect(completeOnboardingMock).toHaveBeenCalledTimes(1));
