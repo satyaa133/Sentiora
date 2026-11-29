@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Button, IconAlert, PRIVACY_NOTICE_TEXT, TextField, cx } from "@shared/ui";
+import { Button, IconAlert, PRIVACY_NOTICE_TEXT, TextField, cx, newPasswordIssue } from "@shared/ui";
 import AuthLayout from "../components/AuthLayout";
 import PasswordField from "../components/PasswordField";
 import { useAuth } from "../context/AuthContext";
@@ -53,13 +53,8 @@ export default function SignUp() {
       errs.email =
         "Please use a valid email address.";
     }
-    if (!password || password.length < 10) {
-      errs.password = "Password must be at least 10 characters.";
-    } else if (!/[A-Z]/.test(password)) {
-      errs.password = "Password must contain at least one uppercase letter.";
-    } else if (!/[0-9]/.test(password)) {
-      errs.password = "Password must contain at least one number.";
-    }
+    const passwordIssue = newPasswordIssue(password);
+    if (passwordIssue) errs.password = passwordIssue;
     if (!agreedToTerms) {
       errs.terms = "Please agree to the privacy notice to create an account.";
     }

@@ -4,14 +4,14 @@ This file is the single source of truth for the Sentiora UI/UX redesign.
 It covers the web app (`frontend/`), the Chrome extension popup (`extension/`) and shared UI (`shared/`).
 Reference screenshots live in `docs/design/` (exported from the design canvas). The interactive reference is `docs/design/preview/sentiora-preview.html`: open it in a browser. It is a throwaway prototype for behavior and feel, not code to copy as-is. Where this spec and the preview disagree, this spec wins.
 
-Do not change backend APIs, auth logic, data fetching, routes or capture logic. This is a visual and UX rewrite only.
+Do not change backend APIs, auth logic, data fetching, routes or capture logic. This is a visual and UX rewrite only. (Stage W of `REBUILD_PLAN.md` adds routes, account features and source changes; it overrides this line.)
 
 ---
 
 ## 1. Brand
 
 - **Name:** sentiora (lowercase in the wordmark)
-- **Promise:** "Remember everything you read." Sentiora saves the articles, PDFs and videos you read (automatically while signed in, skipping sensitive pages), then answers questions from them with sources.
+- **Promise:** "Remember everything you read." Sentiora saves the articles, PDFs and videos you read (when the user clicks Save; sensitive pages can't be saved), then answers questions from them with sources.
 - **Tone:** calm, plain, short sentences. No hype, no exclamation marks, no emoji in UI.
 - **Mascot:** Echo, a friendly ghost (see section 4).
 
@@ -46,7 +46,7 @@ Accessibility rules:
 
 ## 3. Typography
 
-San Francisco on Apple devices, Inter everywhere else. Load Inter from Google Fonts (`Inter:opsz,wght@14..32,400..800`) in `frontend/index.html` and `extension/src/popup/index.html`.
+San Francisco on Apple devices, Inter everywhere else. Inter is self-hosted (`@fontsource-variable/inter`, imported in each app's `main.tsx`).
 
 ```ts
 fontFamily: {
@@ -100,7 +100,7 @@ Sections, in order:
 3. **"Saves from" strip**: Web articles · PDFs & papers · YouTube transcripts · Your own notes · Uploaded files.
 4. **Before/after** (9.2), then **How it works scroll story** (9.3), then **Extension clip** (9.4).
 5. **Ask band**: "Ask your own library, not the whole internet." with a chat card showing a question, an answer with numbered citations, and the source list.
-6. **Privacy**: guarding Echo + three points: You stay in control (saving runs only while signed in; block any site, delete anything) · Sensitive pages are skipped · Export or delete anytime. Followed by the privacy flow diagram (9.5).
+6. **Privacy**: guarding Echo + three points: You stay in control (nothing is saved until the user clicks Save; block any site, delete anything) · Sensitive pages are skipped · Export or delete anytime. Followed by the privacy flow diagram (9.5).
 7. **FAQ**: native `<details>` accordion, 4 questions. Leave answers as `[TODO]` where unknown, do not invent pricing.
 8. **Final CTA**: happy Echo, "Give your reading a memory.", "Add to Chrome".
 9. **Footer**: wordmark, Privacy, Terms, GitHub, Contact.
@@ -109,7 +109,7 @@ No invented stats, testimonials or logos.
 
 ### 5.2 Chrome extension popup (`extension/src/popup/App.tsx`, 360px wide)
 Three states, keep all existing capture/auth logic:
-1. **Ready / status**: header (logo, settings icon button), page card (type · read time · domain, title) showing the current page status (Saved / Saving… / Blocked), since saving is automatic; optional note input; "Recently saved" list (2 items, existing GET) + "Open Sentiora →".
+1. **Ready / status**: header (logo, settings icon button), page card (type · read time · domain, title) showing the current page status (Saved / Saving… / Blocked); optional note input; "Recently saved" list (2 items, existing GET) + "Open Sentiora →".
 2. **Saved**: dark header area with happy Echo, "Saved. Echo's got it.", "Searchable in a few seconds", title, editable tags, "Undo" + "Open in Sentiora".
 3. **Protected page** (from `sensitiveGuard` / blocklist): guarding Echo, "Echo won't save this page", reason sentence, domain chip with "Built-in rule" / "Your rule", "Review blocked sites", "Why was this blocked?".
 Also: error state using faded Echo with a retry button; logged-out state restyled (`PopupAuth.tsx`).
@@ -128,7 +128,7 @@ Narrow icon rail, conversation centered (max 780px), user bubbles graphite (ligh
 **Ask v3 update (REBUILD_PLAN S6–S7):** the default answer is quoted from the user's saves, with no AI call: a "Quoted from your saves" badge and the quoted sentences set off by a coral left rule (video lines start with their time). **Explain with AI** (sparkles icon, secondary button; primary for compare/contrast questions and when nothing was found) streams a written answer in a bordered "Explained with AI" panel below the quote, which stays. The panel has its own mode badge, sources, Copy and Helpful / Not helpful; the quoted answer keeps its own rating. Busy (`AI_BUSY`): a neutral note "Echo's AI is busy… Try again in N seconds" with Try again; errors and Stopped also offer Try again. The first AI use shows the privacy notice in a modal ("Before Echo uses AI", Not now / I agree). Regenerate is gone (a quoted answer is the same every time). History keeps both answers of a turn. Memory drawer: Rename (inline title field), a Summary section (summary + key points; Summarise / Summarise again; "Echo is writing a summary…" while queued). Sign-up shows the notice above the "I agree" checkbox.
 
 ### 5.6 Onboarding (`frontend/src/pages/Onboarding.tsx`)
-Split layout: left graphite panel with happy Echo and a progress list showing all 4 existing steps; right: "What should Echo remember?" (copy must say Echo saves the pages you read and you can block sites in Privacy) with selectable source cards (checkbox inside a label), privacy note, Back / Continue.
+Split layout: left graphite panel with happy Echo and a progress list showing all 4 existing steps; right: "What should Echo remember?" (copy must say saving happens on a click and sites can be blocked in Privacy) with source cards that explain how to save each type, privacy note, Back / Continue.
 
 ### 5.7 Remaining views (same components, no mockup)
 Timeline, Search, Connected Sources, Privacy Center, Account Settings, Login, Sign up, Forgot password, Memory detail drawer, Add memory modal, skeletons. Apply the tokens, type scale and components; use faded Echo for empty states and guarding Echo in Privacy Center.
@@ -209,7 +209,7 @@ Use the ghost from section 4 with arms (two rounded strokes), plus props: magnif
 - H1 "Remember everything you **read**." The last word swaps every 2.6s: read → watch → study → skim → bookmark, with a coral underline that draws in.
 - Sub: "Sentiora saves the articles, PDFs and videos you read, then answers your questions from them, with the sources linked."
 - Buttons: "Add to Chrome" (coral, store link [TODO]) and "See how it works".
-- Trust row (3 dot items): Saves automatically while signed in · Skips banking, health and login pages · Export or delete anytime.
+- Trust row (3 dot items): Saves only when you click · Skips banking, health and login pages · Export or delete anytime.
 - **Right column: live demo card** "Try it · sample library":
   - Audience tabs: **Students (default) / Developers / Researchers**, each with its own 10-item sample library and 4 prepared Q&As.
   - Question input + Ask button, suggestion chips, answer area with Echo avatar.
@@ -234,7 +234,7 @@ Two panels: **Without Sentiora** (dashed, muted: a row of tiny jiggling tabs, bo
 - **Replace later** with a real 10–15s MP4/WebM screen recording (`autoplay muted loop playsinline`, poster image, paused under reduced motion). Keep the animated version as fallback until then.
 
 ### 9.5 Privacy flow diagram
-"What happens to a page you visit": 1 You open a page (while signed in) → 2 Privacy check (banking, health, login pages and your blocklist) → Skipped (nothing is sent anywhere) / Saved (clean text, title and link only) → 3 Your private vault (only you can search it · export as JSON · delete anytime).
+"What happens to a page you visit": 1 You click Save (in the extension, while signed in) → 2 Privacy check (banking, health, login pages and your blocklist) → Skipped (nothing is sent anywhere) / Saved (clean text, title and link only) → 3 Your private vault (only you can search it · export as JSON · delete anytime).
 **Verify** that skipped pages are detected in the content script before any network call; if not, change the copy.
 
 ### 9.6 Header

@@ -57,7 +57,13 @@ def _check_trusted_email(v: EmailStr) -> EmailStr:
 TrustedEmail = Annotated[EmailStr, AfterValidator(_check_trusted_email)]
 
 
+# bcrypt only reads the first 72 bytes; longer passwords would be cut silently.
+MAX_PASSWORD_BYTES = 72
+
+
 def _check_password_strength(v: str) -> str:
+    if len(v.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise ValueError("Must be at most 72 characters.")
     if not re.search(r"[A-Z]", v):
         raise ValueError("Must contain at least one uppercase letter.")
     if not re.search(r"[0-9]", v):

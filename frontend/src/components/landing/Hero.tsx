@@ -9,7 +9,7 @@ import WordSwap from "./hero/WordSwap";
 import "./landing.css";
 
 const TRUST = [
-  "Saves automatically while signed in",
+  "Saves only when you click",
   "Skips banking, health and login pages",
   "Export or delete anytime",
 ];

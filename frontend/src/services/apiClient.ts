@@ -98,6 +98,8 @@ apiClient.interceptors.response.use(
       error.response?.status !== 401 ||
       !originalRequest ||
       originalRequest._retry ||
+      // A wrong password on a signed-in request, not an expired token.
+      getApiErrorCode(error) === "AUTH_INVALID_CREDENTIALS" ||
       NO_RETRY_PATHS.some((path) => requestUrl.includes(path))
     ) {
       return Promise.reject(error);

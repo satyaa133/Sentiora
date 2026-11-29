@@ -39,8 +39,8 @@ const STEPS: ReactNode[] = [
     key="open"
     number="1"
     icon={<IconGlobe size={20} />}
-    title="You open a page"
-    body="while signed in to the extension"
+    title="You click Save"
+    body="in the extension, while signed in"
   />,
   <Node
     key="check"

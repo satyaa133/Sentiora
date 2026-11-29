@@ -24,7 +24,7 @@ Documents in `docs/archive/` are superseded. Don't follow them when writing code
 The current work is the rebuild described in `docs/REBUILD_PLAN.md`. Before any rebuild task:
 
 - Read `docs/REBUILD_PLAN.md` and the "Rebuild v3" section of `docs/TASKS.md`.
-- Work on the current stage only (S0–S10, in order); stages replace the phase sequence below for rebuild work, and the rest of Phase 9 is stage S10.
+- Work on the current stage only (S0–S9, W, S10, in order; W runs its series W0–W9 one at a time); stages replace the phase sequence below for rebuild work, and the rest of Phase 9 is stage S10.
 - For anything the plan covers, it overrides `docs/RAG_v2_ADDENDUM.md` and the PRD. Its section 12 lists which documents are current.
 - New endpoints, fields, tables, columns and settings are only those in the plan's sections 7–9. Propose a plan change instead of inventing one.
 
@@ -121,4 +121,4 @@ Phase 8
 
 Phase 9 (continues as rebuild stage S10)
 
-Rebuild stages run S0 → S10 in order, one at a time. No exceptions.
+Rebuild stages run S0 → S9 → W → S10 in order, one at a time. No exceptions.

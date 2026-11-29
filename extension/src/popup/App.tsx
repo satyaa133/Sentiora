@@ -151,7 +151,7 @@ export default function App() {
   const [activeTabHost, setActiveTabHost] = useState("");
   const [activeTabRawUrl, setActiveTabRawUrl] = useState("");
   const [activeTabId, setActiveTabId] = useState<number | null>(null);
-  // Saving is automatic, so the ready view leads with what happened to this page.
+  // The ready view leads with whether this page is already saved.
   const [pageStatus, setPageStatus] = useState<PageStatus>("checking");
   const [userBlockedDomains, setUserBlockedDomains] = useState<string[]>([]);
 
@@ -408,7 +408,7 @@ export default function App() {
     return () => window.clearInterval(interval);
   }, [viewState, savedMemoryId, savedStatus]);
 
-  // An automatic save is in flight: follow it until the background finishes.
+  // A save is in flight: follow it until the background finishes.
   useEffect(() => {
     if (pageStatus !== "saving" || !activeTabRawUrl) return;
     const interval = window.setInterval(() => {

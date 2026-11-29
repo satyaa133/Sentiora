@@ -62,10 +62,10 @@ describe("LandingPage", () => {
     expect(screen.getByRole("region", { name: "Saves from" })).toBeInTheDocument();
   });
 
-  it("does not claim pages save only on click (the extension auto-saves)", () => {
+  it("never claims pages save on their own (saving is always a click)", () => {
     stubReducedMotion(false);
     const { container } = renderLanding();
-    expect(container.textContent).not.toMatch(/only when you click|until you click/i);
+    expect(container.textContent).not.toMatch(/automatically|in the background|saves the pages you open/i);
   });
 
   it("links Add to Chrome to sign-up until a store URL exists", () => {
@@ -93,7 +93,7 @@ describe("LandingPage", () => {
     expect(section.querySelectorAll("[aria-current]")).toHaveLength(0);
     expect(section.querySelector("[data-story-stage]")).toBeNull();
     expect(within(section).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
-      "You read like normal",
+      "Save what matters",
       "It becomes a memory",
       "Find it by meaning",
       "Ask, with sources",
@@ -117,7 +117,7 @@ describe("hero", () => {
     renderLanding();
     const hero = screen.getByRole("region", { name: "Remember everything you read." });
     for (const point of [
-      "Saves automatically while signed in",
+      "Saves only when you click",
       "Skips banking, health and login pages",
       "Export or delete anytime",
     ]) {

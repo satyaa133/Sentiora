@@ -1,6 +1,9 @@
+import re
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
-from app.core.sensitive_domains import is_sensitive_url
+from app.core.sensitive_domains import DEFAULT_BLOCKED_DOMAINS, is_sensitive_url
 from app.main import app
 from app.models.memory_item import SourceType
 
@@ -84,3 +87,13 @@ def test_create_accepts_local_pdf() -> None:
     )
     assert resp.status_code == 201
     assert resp.json()["data"]["source_type"] == "pdf"
+
+
+def test_backend_blocks_every_site_the_extension_blocks() -> None:
+    source = Path(__file__).resolve().parents[2] / "extension/src/shared/blocklist.ts"
+    text = source.read_text(encoding="utf8")
+    lists = text[text.index("const BANKING_DOMAINS") : text.index("export const DEFAULT_BLOCKED_DOMAINS")]
+    extension_domains = re.findall(r'^\s+"([a-z0-9.-]+)",', lists, re.MULTILINE)
+    assert len(extension_domains) > 100
+    assert set(DEFAULT_BLOCKED_DOMAINS) == set(extension_domains)
+    assert is_sensitive_url("https://netbanking.hdfcbank.com/accounts", SourceType.webpage) is True

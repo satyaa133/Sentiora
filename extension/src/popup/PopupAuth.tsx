@@ -8,6 +8,7 @@ import {
   TextField,
   cx,
   isTrustedEmail,
+  newPasswordIssue,
 } from "@shared/ui";
 import { API_DISPLAY_URL, extApiFetch, ExtApiError } from "../services/extApiClient";
 import { appPageUrl } from "../shared/appUrl";
@@ -45,16 +46,9 @@ export default function PopupAuth({ onAuthChange }: PopupAuthProps) {
         );
         return;
       }
-      if (password.length < 10) {
-        setError("Password must be at least 10 characters long.");
-        return;
-      }
-      if (!/[A-Z]/.test(password)) {
-        setError("Password must contain at least one uppercase letter (A-Z).");
-        return;
-      }
-      if (!/[0-9]/.test(password)) {
-        setError("Password must contain at least one number (0-9).");
+      const passwordIssue = newPasswordIssue(password);
+      if (passwordIssue) {
+        setError(passwordIssue);
         return;
       }
       if (!agreed) {
@@ -156,7 +150,7 @@ export default function PopupAuth({ onAuthChange }: PopupAuthProps) {
             {mode === "login" ? "Sign in to Sentiora" : "Create your account"}
           </h1>
           <p className="text-[15px] text-muted">
-            Saves what you read while signed in.
+            Save the pages you choose, then search and ask.
           </p>
         </div>
       </div>

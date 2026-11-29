@@ -113,8 +113,8 @@ function AskScene() {
 
 const BEATS: Beat[] = [
   {
-    title: "You read like normal",
-    body: "Sentiora saves the page in the background while you're signed in.",
+    title: "Save what matters",
+    body: "Reading something worth keeping? Click the extension and save the page.",
     scene: <ReadScene />,
   },
   {

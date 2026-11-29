@@ -3,7 +3,7 @@
 > **Who this is for:** the owner, every teammate, and every AI agent working on
 > Sentiora. Read it fully before starting any rebuild work.
 >
-> **Status:** approved direction, stages not started (2026-11-20).
+> **Status:** S0–S9 done; stage W (website, section 6) is current (2026-11-29).
 > **Track:** this rebuild runs before the rest of Phase 9 (Deployment &
 > Launch). Deployment is stage S10 of this plan.
 > **Progress lives in** `docs/TASKS.md` (section "Rebuild v3"). This file says
@@ -130,7 +130,7 @@ Locked unless this file is changed:
 | D4 | Embedding model: start with `BAAI/bge-small-en-v1.5` (384 dimensions); compare with `nomic-ai/nomic-embed-text-v1.5` (768) in the S3 eval and keep the better one. **Chosen 2026-11-21 (owner): quantized `nomic-ai/nomic-embed-text-v1.5-Q`** (hit@6 1.00, MRR 0.93 vs bge-small 0.95 / 0.91; 130 MB). |
 | D5 | AI work at save time (enrichment) is **lazy**: only for saves that matter (S5), never for every auto-saved page. |
 | D6 | **Plans, limits and payments come after the rebuild and its testing** (stage L1). The rebuild only records usage so limits can be added later. |
-| D7 | Future plans: Free (15 AI answers/day), Student, Plus, Pro. No Business plan for now. Student verification: college email **and** ID upload. Details in L1. |
+| D7 | Future plans: Free (10 AI answers/day, D19; was 15), Student, Plus, Pro. No Business plan for now. Student verification: college email **and** ID upload. Details in L1. |
 | D8 | Keep pgvector. Revisit a dedicated vector database only past ~20M chunks. |
 | D9 | **AI providers.** Development: OpenRouter, as today (no Anthropic API budget yet), with OpenRouter's "don't route to providers that train" setting on. Production (S10): Anthropic API directly with **Claude Haiku 5.5** (`claude-haiku-5-5`) for AI answers, and enrichment through Anthropic's **Message Batches API** (half price; enrichment can wait); Gemini **paid tier only** as backup. Pro plan's "best model" (L1): Claude Sonnet 5.5. Never a free tier or a provider that trains on user data. |
 | D11 | **Development providers (2026-11-21, owner).** Use every configured key: OpenRouter is the primary for answers and embeddings (Claude Haiku); **Groq** (`openai/gpt-oss-120b`, OpenAI-compatible) is the first chat backup, then Gemini. Groq has no embeddings API. Groq keeps no API inputs or outputs by default (abuse/error logs up to 30 days; Zero Data Retention can be turned on); whether it trains on API data is in its services agreement, not yet read. Before Groq serves real users: confirm its no-training terms, turn on ZDR, and add it to the D10 notice (new notice version). |
@@ -140,6 +140,10 @@ Locked unless this file is changed:
 | D15 | **Account deletion and the CI eval (2026-11-22, owner).** `DELETE /api/v1/users/me` with the current password removes the account and everything tied to it; Account Settings gets a Delete account button with a confirm step. CI evaluates retrieval on an original fixture library in the repo (`scripts/eval-rag/fixture/`, no copied articles or transcripts), embedded with the local model, against the section 2 targets; the dev-library eval stays a local command. |
 | D16 | **Reranker veto (2026-11-22, owner).** After reranking, a keyword-only candidate (no vector or question-bank match) that the local cross-encoder scores below `RAG_RERANK_MIN_SCORE` (-0.6) is dropped; when nothing is left the question is not covered. Vetoing every candidate also dropped right answers (dev library hit@6 0.96 → 0.88), so matches by meaning are left alone. Found in the S8 eval: questions about topics no longer saved matched pages on two common words ("single pass" in PR notes, "load balancers" in the API spec, "temperature" and "liquid" in a sourdough page). The floor is picked by the eval so answerable questions stay at or above the section 2 targets. |
 | D17 | **Load-test support (2026-11-24, owner).** S9 needs three things the code didn't have: (1) `DB_POOL_SIZE` and `DB_MAX_OVERFLOW`, so the connection pool per API process can be tuned (defaults 5 and 10, SQLAlchemy's own); (2) `LLM_PROVIDER=fake`, a built-in stand-in that streams a fixed cited answer after a short delay and never leaves the process, so Explain with AI can be load-tested at no cost. It is refused when `APP_ENVIRONMENT=production`; the load stack runs as `loadtest`, otherwise identical to production; (3) `scripts/load/`: a Compose override on `docker-compose.prod.yml` with its own project name (own database and volumes), per-IP rate limits raised because every k6 user comes from one address (per-user limits unchanged), and k6 run from the official `grafana/k6` Docker image. Planned on the laptop (12 cores, 7.3 GB RAM), which ran out of memory; run on a GitHub Actions runner instead (4 CPUs, 16 GB, k6 on the same machine, `.github/workflows/load-test.yml`). Repeated on the launch server in S10. |
+| D18 | **Stage W before S10 (2026-11-29, owner).** The website is completed in series W0–W9, one at a time with the owner's OK between them. S10's browser Sentry and legal-page tasks move into W. OTP (W8) is built last; Google sign-in (W9) after it. |
+| D19 | **Beta prices and Free limits (2026-11-29, owner).** Student ₹99/month or ₹999/year, Plus ₹249 / ₹2,499, Pro ₹599 / ₹5,999, shown as beta prices. Free: 10 AI answers/day, 15 AI summaries/day, 500 saves. The pricing page comes in W5 with a waitlist for paid plans; limits and Razorpay stay in L1 (D6 unchanged). Exporting and deleting data is free on every plan. |
+| D20 | **Sources (2026-11-29, owner).** Capture only pages the user opens, with no account access, and never save private content automatically. Substack/Medium join Web Pages; public GitHub pages are captured; AI chats are saved only on a click and only after the user turns them on. Notion and Twitter/LinkedIn are removed for now. |
+| D21 | **Click to save (2026-11-29, owner).** Pages are saved only when the user clicks Save now. Automatic saving was removed on 2026-11-09 (`8177060`), but the site and onboarding still promised it; W1 corrects the claims. The source on/off switches controlled nothing and are removed. No private-communication block group: such pages are read only if the user clicks. Automatic saving needs a new decision. |
 | D10 | **Privacy notice at sign-up.** New users see the notice below and must accept it to create an account; the accepted version and time are stored. When the notice changes, signed-in users accept the new version before using AI features. The same text goes in the privacy policy (S10). |
 
 **Approved privacy notice (D10), version `2026-11-20`:**
@@ -549,13 +553,94 @@ security tests pass.
 
 **Done when:** the targets in section 2 are met.
 
+### W — Website completion (W0–W9, about 3 weeks for W0–W8)
+
+Runs between S9 and S10 (D18). One branch and PR per series, the owner's OK
+between series. W0–W2 need nothing from the owner; W3 needs a domain and an
+email provider; W4 needs business details, O2 and a lawyer.
+
+**W0 — Plan and cleanup**
+
+- [ ] This section, sections 7–9, TASKS.md, RELEASE.md; `.env.production.example`
+      restored; local clutter and merged branches removed (owner confirms each list).
+
+**W1 — Privacy fixes in capture**
+
+- [ ] Every page, the onboarding and the popup say saving happens on a click (D21).
+- [ ] Source switches that control nothing are removed; Sources and onboarding list
+      only what can be saved today.
+- [ ] The backend refuses every site the extension's built-in list blocks, with a test
+      comparing the two lists.
+- [ ] No third-party images in the memory drawer; Inter is self-hosted.
+
+**W2 — Account**
+
+- [ ] Change-password screen on the existing endpoint; passwords capped at 72
+      bytes (register, change, reset).
+- [ ] Display name and time zone are saved (section 8); "Answer style" and "Sync
+      extension saves" removed.
+
+**W3 — Forgot password and email**
+
+- [ ] Email service (Resend, sent from an RQ job, masked addresses in logs).
+      The archived OTP branch is an ancestor of main and was reverted, so its
+      files are copied, not merged.
+- [ ] Forgot password: same answer and similar timing for every address; 3/hour
+      per email, 10/hour per IP.
+- [ ] Reset: 32 random bytes, only the SHA-256 stored, 30 minutes, single use, sent
+      in the URL fragment; revokes every session and sends a confirmation email.
+
+**W4 — Company pages and legal**
+
+- [ ] Public layout and footer; `/privacy-policy`, `/terms`, `/refunds`, `/cookies`,
+      `/security`, `/subprocessors`, `/about`, `/contact`. Sign-up and the extension
+      link to them. No claim the code doesn't keep; released after legal review
+      (DPDP Act). D10 notice corrected after O2, with a new version.
+
+**W5 — Pricing and waitlist**
+
+- [ ] `/pricing`, landing section and FAQ answer with the D19 prices; waitlist for
+      signed-in users. Features that aren't built are not listed.
+
+**W6 — Sources**
+
+- [ ] D20: public GitHub pages (skip when visibility is unsure), Substack/Medium,
+      AI chats on click with an off-by-default opt-in. Extraction stays in the
+      extension; everything saves as `webpage`. No "Coming soon" sources; one
+      consistent icon set.
+
+**W7 — Trust and polish**
+
+- [ ] Error boundaries; browser Sentry for web and extension (`VITE_SENTRY_DSN`,
+      off when unset; no page text, URLs, questions or emails; CSP allows the ingest
+      host); titles, descriptions, canonical, `robots.txt`, `sitemap.xml`, icons and
+      manifest; disabled Google buttons removed until W9; honest Add to Chrome label.
+
+**W8 — OTP email verification**
+
+- [ ] Rebuilt from the archived branch (and `fix/s8-otp-consent-test`): no codes in
+      logs, HMAC in Redis, 10 minutes, 5 tries, 60 s resend wait, rate limits, existing
+      accounts marked verified, deletion clears `otp:*`. Production refuses to start
+      with verification on and no email provider.
+- [ ] Email-domain allowlist replaced by a disposable-domain block.
+
+**W9 — Google sign-in (after W8, when the owner asks)**
+
+- [ ] Google ID token verified on the server; identities matched on `sub`; an existing
+      account links automatically only when its email is verified, otherwise after its
+      password. New users accept the notice. Accounts without a password can set one
+      and can be deleted.
+
+**Done when:** no public page has a dead link, `[TODO]` or "Coming soon"; a user can
+sign up, verify, reset and change their password, and manage their account; no
+save request is sent without a click (tested).
+
 ### S10 — Launch readiness (remaining Phase 9) (4–6 days)
 
 - [ ] Decide O1; provision server, managed Postgres (pgvector) with daily
       backups, managed Redis, PgBouncer, CDN for the frontend, HTTPS.
-- [ ] **Error tracking in the browser:** Sentry for the web app and extension
-      (`VITE_SENTRY_DSN`, off when unset), the nginx Content-Security-Policy
-      allowing the Sentry ingest host, and Sentry named in the privacy policy.
+- [ ] `docker-compose.prod.yml` forwards the chosen AI provider's key (it doesn't
+      forward `GROQ_API_KEY` today).
 - [ ] Production env and secrets; `npm run check:secrets` clean.
 - [ ] **Production AI providers (D9):** Anthropic adapter using the official
       `anthropic` Python SDK (`LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`,
@@ -565,8 +650,6 @@ security tests pass.
       production model.
 - [ ] Drop the old `embedding vector(1536)` column once the local model is
       confirmed in production.
-- [ ] Privacy policy (the D10 notice, providers' retention periods, deletion),
-      terms; reviewed by a lawyer (DPDP Act).
 - [ ] Chrome Web Store assets and submission (`npm run package:extension`).
 - [ ] Update `RELEASE.md`; runbook for restarts, backups, key rotation.
 - [ ] Smoke test in production; monitoring alerts on.
@@ -579,19 +662,22 @@ production.
 Not part of the rebuild. Planned here so the rebuild leaves room for it.
 
 - Plans stored as data (`plans` table): Free, Student, Plus, Pro. Limits per
-  plan: AI answers/day (Free **15**), enrichment/day, saves stored, model tier,
+  plan: AI answers/day (Free **10**), enrichment/day (Free **15**), saves stored (Free
+  **500**), model tier,
   features (cross-save compare, export).
 - Daily limits reset at midnight in the user's time zone; failed AI answers
   don't count; instant answers and search are never limited.
 - Entitlement checks on the server for every AI request, using Redis counters
   and `llm_usage`.
-- Upgrade prompt when the limit is reached (instant answer still shown).
+- Upgrade prompt when the limit is reached (instant answer still shown). At the
+  save limit new saves stop; nothing is deleted, and search, instant answers,
+  export and delete keep working.
 - Student: college email domain check **and** ID upload with manual or assisted
   review; re-verify yearly.
 - Payments on the website only (Chrome Web Store payments no longer exist):
   Razorpay for India (UPI, cards, subscriptions, webhooks); Stripe later for
   international users. GST invoicing needs a CA's advice.
-- Prices set from real `llm_usage` cost data after a beta (each plan ≥ 3–5×
+- Beta prices are in D19; final prices set from real `llm_usage` cost data after a beta (each plan ≥ 3–5×
   its AI cost).
 
 ---
@@ -610,6 +696,10 @@ updated in the same PR.
 | S5 | `memory_chunks.context text` (enrichment context line) |
 | S5 | New `memory_questions`: `id`, `memory_id` (FK, cascade), `user_id` (indexed), `chunk_id` (FK `memory_chunks`, nullable, `ON DELETE SET NULL`), `question text`, `embedding_local vector(<dims>)` (HNSW), `created_at` |
 | S7 | `users`: `privacy_consent_version` (text, nullable), `privacy_consented_at` (timestamptz, nullable) |
+| W3 | New `password_reset_tokens`: `id`, `user_id` (FK, cascade, indexed), `token_hash` (unique), `expires_at`, `used_at` (nullable), `created_at` |
+| W5 | New `plan_waitlist`: `id`, `user_id` (FK, cascade, unique), `plan` (`student` \| `plus` \| `pro`), `interval` (`monthly` \| `yearly`), `created_at`, `updated_at` |
+| W8 | Data only: accounts created before it get `users.is_email_verified = true` |
+| W9 | New `user_identities`: `id`, `user_id` (FK, cascade, indexed), `provider`, `subject` (unique with `provider`), `created_at` |
 | S10 | Drop `memory_chunks.embedding vector(1536)` and its index |
 | L1 | `plans`, `subscriptions`, `payments`, `student_verifications` (designed in L1) |
 
@@ -634,6 +724,12 @@ responses keep the envelope.
 | S7 | `POST /api/v1/users/me/privacy-consent` | New. Body: `version`. Records consent to the current notice. 200. |
 | S8 | `DELETE /api/v1/users/me` | New (D15). Body: `password`. Hard-deletes the user, their memories, chunks, questions, feedback, `llm_usage` rows, sessions and refresh tokens, and their answer-cache keys. 200; 401 `AUTH_INVALID_CREDENTIALS` for a wrong password. |
 | S7 | `POST /api/v1/chat`, `POST /api/v1/chat/stream` (`answer_mode: "ai"`), `POST /api/v1/memory-items/{id}/enrich` | New error code `PRIVACY_CONSENT_REQUIRED` (403) when the user hasn't accepted the current notice. |
+| W2 | `PATCH /api/v1/users/me/profile` | New. Body: `display_name?` (1–80), `timezone?` (IANA name). 200 with the profile; 422 otherwise. |
+| W3 | `POST /api/v1/auth/forgot-password` | Now sends a reset email. Same 202 for every address. |
+| W3 | `POST /api/v1/auth/reset-password` | Now works. 200; 400 `AUTH_RESET_TOKEN_INVALID` when unknown, used or expired. |
+| W5 | `POST /api/v1/plans/waitlist` | New. Body: `plan`, `interval`. 200; joining again updates the choice. |
+| W8 | `POST /api/v1/auth/verify-email`, `POST /api/v1/auth/resend-verification` | New. Fields and error codes set in W8's own plan commit. |
+| W9 | `POST /api/v1/auth/google` | New. Body: `credential`, `nonce`, `privacy_consent_version?`. Returns the sign-in tokens. |
 
 ---
 
@@ -670,7 +766,12 @@ that adds them.
 | `LLM_PROVIDER` | gains `fake`, refused in production (D17) | S9 |
 | `LLM_MAX_CONCURRENT` | 10 | S6 |
 | `ANSWER_CACHE_TTL_SECONDS` | 86400 | S6 |
-| `VITE_SENTRY_DSN` (root `.env`, build time) | unset (off) | S10 |
+| `APP_BASE_URL` | `http://localhost:5173` | W3 |
+| `RESEND_API_KEY` | unset (no email sent) | W3 |
+| `EMAIL_FROM` | unset | W3 |
+| `REQUIRE_EMAIL_VERIFICATION` | false | W8 |
+| `GOOGLE_CLIENT_ID` | unset (off) | W9 |
+| `VITE_SENTRY_DSN` (root `.env`, build time) | unset (off) | W7 |
 | `PRIVACY_NOTICE_VERSION` | `2026-11-20` | S7 |
 | `GROQ_API_KEY` | unset | D11 |
 | `GROQ_CHAT_MODEL` | `openai/gpt-oss-120b` | D11 |

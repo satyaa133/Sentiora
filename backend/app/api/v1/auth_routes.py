@@ -4,7 +4,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session as DBSession
 
 from app.api.deps import get_current_user, get_db
-from app.core.rate_limit import limit_login, limit_refresh, limit_register
+from app.core.rate_limit import (
+    limit_login,
+    limit_password_check,
+    limit_refresh,
+    limit_register,
+)
 from app.models.user import User
 from app.services.privacy_service import consent_fields
 from app.schemas.auth import (
@@ -166,7 +171,8 @@ def reset_password(
 @router.put(
     "/change-password",
     status_code=status.HTTP_200_OK,
-    summary="Change the authenticated user's password",
+    summary="Change the authenticated user's password (signs out every session)",
+    responses={401: {"description": "AUTH_INVALID_CREDENTIALS: wrong current password"}},
 )
 def change_password(
     req: ChangePasswordRequest,
@@ -174,6 +180,7 @@ def change_password(
     db: Annotated[DBSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
+    limit_password_check(request, str(current_user.id))
     service = AuthService(db)
     service.change_password(current_user.id, req)
     return {

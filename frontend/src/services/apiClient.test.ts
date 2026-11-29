@@ -1,7 +1,7 @@
 import axios, { AxiosError } from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getApiErrorMessage, refreshAccessToken } from "./apiClient";
+import apiClient, { getApiErrorMessage, refreshAccessToken } from "./apiClient";
 import { clearAuthStorage, getAccessToken, getRefreshToken, setAuthTokens } from "./authStorage";
 
 const user = { id: "u1", email: "vansh@example.com" };
@@ -179,5 +179,24 @@ describe("refreshAccessToken across tabs", () => {
     expect(loggedOut).toHaveBeenCalledTimes(1);
     expect(getRefreshToken()).toBeNull();
     expect(localStorage.getItem("sentiora_auth_session")).toBeNull();
+  });
+});
+
+describe("a wrong password on a signed-in request", () => {
+  it("is sent once, refreshes nothing and keeps the session", async () => {
+    setAuthTokens("access", "refresh", user);
+    const refresh = vi.spyOn(axios, "post");
+    const adapter = vi.fn((config) =>
+      Promise.reject(
+        new AxiosError("wrong", "ERR_BAD_REQUEST", config, null, {
+          status: 401,
+          data: { error: { code: "AUTH_INVALID_CREDENTIALS" } },
+        } as never),
+      ),
+    );
+    await expect(apiClient.put("/auth/change-password", {}, { adapter })).rejects.toThrow("wrong");
+    expect(adapter).toHaveBeenCalledTimes(1);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(getRefreshToken()).toBe("refresh");
   });
 });

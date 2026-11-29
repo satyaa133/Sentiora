@@ -8,7 +8,7 @@ const POINTS: Array<{ icon: ReactNode; title: string; body: string }> = [
   {
     icon: <IconEye size={20} />,
     title: "You stay in control",
-    body: "Saving runs only while you're signed in. Block any site, and delete anything you've saved.",
+    body: "Nothing is saved until you click Save. Block any site, and delete anything you've saved.",
   },
   {
     icon: <IconShield size={20} />,

@@ -102,7 +102,7 @@ per-account login back-off is still kept per process.
 
 ## Endpoints
 
-24 endpoints. Request and response models are in `api/openapi.json`.
+25 endpoints. Request and response models are in `api/openapi.json`.
 Prometheus metrics are served at `GET /metrics` (outside `/api/`, not in the
 OpenAPI schema; nginx doesn't forward it).
 
@@ -123,13 +123,14 @@ OpenAPI schema; nginx doesn't forward it).
 | GET | `/me` | Bearer | Signed-in user's identity, with `privacy_consent_version` and `privacy_consent_current` |
 | POST | `/forgot-password` | — | Request a reset link; always 202 |
 | POST | `/reset-password` | — | Set a new password with a reset token |
-| PUT | `/change-password` | Bearer | Change password (current password required) |
+| PUT | `/change-password` | Bearer | Change password (current password required; 401 `AUTH_INVALID_CREDENTIALS` when wrong). Ends every session; rate-limited like sign-in, per address and per account. New passwords are at most 72 bytes |
 
 ### Users (`/api/v1/users`)
 
 | Method | Path | Auth | Purpose |
 | ------ | ---- | ---- | ------- |
 | GET | `/me` | Bearer | Full profile |
+| PATCH | `/me/profile` | Bearer | Update `display_name` (1–80 characters) and/or `timezone` (IANA name); returns the profile, 422 for bad values |
 | GET | `/me/source-preferences` | Bearer | Which capture sources are on |
 | PATCH | `/me/source-preferences` | Bearer | Update several sources |
 | PATCH | `/me/source-preferences/{source_id}` | Bearer | Update one source |

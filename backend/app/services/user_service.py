@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session as DBSession
 
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
+from app.schemas.profile import ProfileUpdateRequest
 from app.schemas.source_preference import (
     ALL_SOURCE_IDS,
     OnboardingCompleteRequest,
@@ -86,6 +87,16 @@ class UserService:
         }
         self.repo.commit_profile(profile)
         return self.get_source_preferences(user)
+
+    def update_profile(self, user: User, req: ProfileUpdateRequest) -> None:
+        self._ensure_profile(user)
+        profile = user.profile
+        assert profile is not None
+        if req.display_name is not None:
+            profile.display_name = req.display_name
+        if req.timezone is not None:
+            profile.timezone = req.timezone
+        self.repo.commit_profile(profile)
 
     def complete_onboarding(
         self, user: User, req: OnboardingCompleteRequest

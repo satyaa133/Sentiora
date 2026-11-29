@@ -54,6 +54,34 @@ describe("auth sync between tabs and the extension", () => {
     expect(settled).toBeLessThanOrEqual(2);
   });
 
+  it("announces a sign-out once and does not answer its own announcement", async () => {
+    render(
+      <AuthProvider>
+        <Who />
+      </AuthProvider>,
+    );
+    await screen.findByText("signed in as ada@gmail.com");
+    // jsdom leaves postMessage's origin empty; deliver it as a browser does.
+    let announced = 0;
+    const post = vi.spyOn(window, "postMessage").mockImplementation(((data: { type?: string }) => {
+      if (data?.type === "SENTIORA_AUTH_LOGOUT") announced += 1;
+      if (announced > 20) return; // enough to prove a loop
+      setTimeout(() => {
+        window.dispatchEvent(new MessageEvent("message", { data, origin: window.location.origin }));
+      }, 1);
+    }) as typeof window.postMessage);
+    window.dispatchEvent(new Event("auth:logout"));
+    expect(await screen.findByText("signed out")).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(announced).toBe(1);
+
+    // Signing in again without a reload must stick.
+    setAuthTokens("access-2", "refresh-2", { id: "u1", email: "ada@gmail.com" });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    post.mockRestore();
+    expect(localStorage.getItem("refresh_token")).toBe("refresh-2");
+  });
+
   it("still picks up new tokens from another tab", async () => {
     render(
       <AuthProvider>

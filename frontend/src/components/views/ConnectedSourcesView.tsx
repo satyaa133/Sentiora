@@ -1,6 +1,5 @@
 import {
   useMemo,
-  useCallback,
   useRef,
   useState,
   type DragEvent,
@@ -9,29 +8,15 @@ import {
 import {
   Button,
   Card,
-  IconCheck,
   IconFile,
-  IconLink,
   IconMessage,
-  IconPlus,
-  IconSearch,
   IconUpload,
-  Input,
-  Modal,
-  Tag,
+  SourceBadge,
   cx,
 } from "@shared/ui";
 import type { MemoryItem, SourceType } from "../../types/memory";
-import { SOURCE_ICONS } from "../sourceIcons";
-import { useAuth } from "../../context/AuthContext";
 import { createMemoryItem } from "../../services/memoryService";
-import {
-  SOURCE_CATALOG,
-  isSourceAvailable,
-  statusToUiLabel,
-  type SourceId,
-  type SourceStatus,
-} from "../../types/sourcePreferences";
+import { AVAILABLE_SOURCES, type SourceId } from "../../types/sourcePreferences";
 
 interface ConnectedSourcesViewProps {
   items?: MemoryItem[];
@@ -40,34 +25,26 @@ interface ConnectedSourcesViewProps {
   onAskAboutSource?: (sourceType: SourceType, label: string) => void;
 }
 
-interface IntegrationChannel {
-  id: SourceId;
-  name: string;
-  description: string;
-  type: "Automatic" | "Manual" | "Sync Integration";
-  category: "browser" | "docs" | "social" | "developer" | "ai";
-  available: boolean;
-  status: "Active" | "Paused" | "Ready to Connect";
-  count?: number;
-  lastSync?: string;
-}
-
-const DISPLAY_NAMES: Record<SourceId, string> = {
-  webpages: "Chrome Browser Extension",
-  pdf: "PDF & eBook Local Uploader",
-  youtube: "YouTube Transcript Extractor",
-  notion: "Notion Workspace Sync",
-  chatgpt: "ChatGPT & Claude AI Transcripts",
-  twitter: "Twitter / X & LinkedIn Bookmarks",
-  github: "GitHub Repositories & Gists",
-  substack: "Substack & Medium Newsletters",
-};
-
 const MEMORY_SOURCE_MAP: Partial<Record<SourceId, SourceType>> = {
   webpages: "webpage",
   pdf: "pdf",
   youtube: "youtube",
 };
+
+function lastSaved(items: MemoryItem[]): string | null {
+  const capturedAt = items[0]?.captured_at;
+  if (!capturedAt) return null;
+  const seconds = Math.floor((Date.now() - new Date(capturedAt).getTime()) / 1000);
+  if (Number.isNaN(seconds)) return null;
+  if (seconds < 60) return "just now";
+  const [amount, unit] =
+    seconds < 3600
+      ? [Math.floor(seconds / 60), "min"]
+      : seconds < 86400
+        ? [Math.floor(seconds / 3600), "hour"]
+        : [Math.floor(seconds / 86400), "day"];
+  return `${amount} ${unit}${amount === 1 ? "" : "s"} ago`;
+}
 
 // What the Ask scope chip says: the content, not the integration's name.
 const SCOPE_LABELS: Record<SourceType, string> = {
@@ -81,128 +58,21 @@ export default function ConnectedSourcesView({
   onRefreshFeed,
   onAskAboutSource,
 }: ConnectedSourcesViewProps) {
-  const { user, updateSourcePreference } = useAuth();
-  const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
-  const [modalSearch, setModalSearch] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
-  const [isUpdating, setIsUpdating] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const getLatestSyncTime = useCallback(
-    (type: SourceType): string => {
-      const typeItems = items.filter((i) => i.source_type === type);
-      if (typeItems.length === 0 || !typeItems[0]?.captured_at) return "Ready to sync";
-      try {
-        const date = new Date(typeItems[0].captured_at);
-        const now = new Date();
-        const diffSecs = Math.floor((now.getTime() - date.getTime()) / 1000);
-        if (diffSecs < 60) return "Just now";
-        if (diffSecs < 3600) {
-          const mins = Math.floor(diffSecs / 60);
-          return `${mins} ${mins === 1 ? "min" : "mins"} ago`;
-        }
-        if (diffSecs < 86400) {
-          const hours = Math.floor(diffSecs / 3600);
-          return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
-        }
-        const days = Math.floor(diffSecs / 86400);
-        return `${days} ${days === 1 ? "day" : "days"} ago`;
-      } catch {
-        return "Recently";
-      }
-    },
+  const sources = useMemo(
+    () =>
+      AVAILABLE_SOURCES.map((source) => {
+        const type = MEMORY_SOURCE_MAP[source.id];
+        const saved = items.filter((item) => item.source_type === type);
+        return { ...source, type, count: saved.length, lastSaved: lastSaved(saved) };
+      }),
     [items],
   );
-
-  const webpageCount = useMemo(
-    () => items.filter((i) => i.source_type === "webpage").length,
-    [items],
-  );
-  const pdfCount = useMemo(
-    () => items.filter((i) => i.source_type === "pdf").length,
-    [items],
-  );
-  const youtubeCount = useMemo(
-    () => items.filter((i) => i.source_type === "youtube").length,
-    [items],
-  );
-
-  const allAvailableSources: IntegrationChannel[] = useMemo(() => {
-    const preferences: Partial<Record<SourceId, SourceStatus>> =
-      user?.source_preferences ?? {};
-
-    return SOURCE_CATALOG.map((source) => {
-      const persistedStatus = (preferences[source.id] ??
-        "not_connected") as SourceStatus;
-      const memoryType = MEMORY_SOURCE_MAP[source.id];
-      const count =
-        memoryType === "webpage"
-          ? webpageCount
-          : memoryType === "pdf"
-            ? pdfCount
-            : memoryType === "youtube"
-              ? youtubeCount
-              : 0;
-
-      return {
-        id: source.id,
-        name: DISPLAY_NAMES[source.id],
-        description: source.description,
-        type: source.type,
-        category: source.category,
-        available: source.available,
-        // A saved preference for a source that captures nothing yet is ignored.
-        status: source.available
-          ? statusToUiLabel(persistedStatus)
-          : "Ready to Connect",
-        count,
-        lastSync: memoryType ? getLatestSyncTime(memoryType) : "Ready to sync",
-      };
-    });
-  }, [
-    user?.source_preferences,
-    webpageCount,
-    pdfCount,
-    youtubeCount,
-    getLatestSyncTime,
-  ]);
-
-  const activeSourcesList = useMemo(() => {
-    return allAvailableSources.filter((s) => s.status !== "Ready to Connect");
-  }, [allAvailableSources]);
-
-  const modalFilteredSources = useMemo(() => {
-    if (!modalSearch.trim()) return allAvailableSources;
-    const q = modalSearch.toLowerCase();
-    return allAvailableSources.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q),
-    );
-  }, [allAvailableSources, modalSearch]);
-
-  async function toggleSourceStatus(id: SourceId) {
-    if (!isSourceAvailable(id)) return;
-    const current = user?.source_preferences?.[id] ?? "not_connected";
-    let nextStatus: SourceStatus;
-
-    if (current === "active") {
-      nextStatus = "paused";
-    } else if (current === "paused") {
-      nextStatus = "active";
-    } else {
-      nextStatus = "active";
-    }
-
-    setIsUpdating(id);
-    try {
-      await updateSourcePreference(id, nextStatus);
-    } finally {
-      setIsUpdating(null);
-    }
-  }
 
   async function processFiles(files: FileList | File[]) {
     if (!files || files.length === 0) return;
@@ -285,124 +155,59 @@ export default function ConnectedSourcesView({
     }
   }
 
-  const activeCount = activeSourcesList.filter((s) => s.status === "Active").length;
-
-  function actionLabel(channel: IntegrationChannel): string {
-    if (isUpdating === channel.id) return "Saving";
-    if (channel.status === "Active") return "Pause";
-    if (channel.status === "Paused") return "Resume";
-    return "Connect";
-  }
-
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Card padding="sm" className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-btn bg-accent-soft text-accent-soft-fg">
-            <IconLink size={20} />
-          </span>
-          <div>
-            <p className="text-[15px] text-muted">Active sources</p>
-            <p className="text-[20px] font-semibold text-fg">{activeCount}</p>
-          </div>
-        </Card>
-        <Card padding="sm" className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-btn bg-accent-soft text-accent-soft-fg">
-            <IconFile size={20} />
-          </span>
-          <div>
-            <p className="text-[15px] text-muted">Memories saved</p>
-            <p className="text-[20px] font-semibold text-fg">{items.length}</p>
-          </div>
-        </Card>
-      </div>
+      <Card padding="sm" className="flex items-center gap-3">
+        <span className="flex h-11 w-11 items-center justify-center rounded-btn bg-accent-soft text-accent-soft-fg">
+          <IconFile size={20} />
+        </span>
+        <div>
+          <p className="text-[15px] text-muted">Memories saved</p>
+          <p className="text-[20px] font-semibold text-fg">{items.length}</p>
+        </div>
+      </Card>
 
       <Card as="section" aria-labelledby="sources-heading" padding="lg">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 id="sources-heading" className="text-[20px] font-semibold text-fg">
-              Your sources
-            </h2>
-            <p className="mt-1 text-[15px] text-muted">
-              Pause or resume what Sentiora saves.
-            </p>
-          </div>
-          <Button
-            variant="inverse"
-            leadingIcon={<IconPlus size={18} />}
-            onClick={() => setIsConnectModalOpen(true)}
-          >
-            Add a source
-          </Button>
-        </div>
-
-        {activeSourcesList.length === 0 ? (
-          <p className="mt-6 rounded-btn bg-raised px-4 py-6 text-center text-[15px] text-muted">
-            No sources yet. Choose Add a source to pick what Sentiora saves.
-          </p>
-        ) : (
-          <ul className="mt-5 divide-y divide-line-soft">
-            {activeSourcesList.map((src) => (
+        <h2 id="sources-heading" className="text-[20px] font-semibold text-fg">
+          What you can save
+        </h2>
+        <p className="mt-1 text-[15px] text-muted">
+          Sentiora saves only what you choose. Nothing is saved on its own.
+        </p>
+        <ul className="mt-5 divide-y divide-line-soft">
+          {sources.map((source) => {
+            const { type } = source;
+            return (
               <li
-                key={src.id}
+                key={source.id}
                 className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex items-start gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-btn bg-raised text-fg">
-                    {SOURCE_ICONS[src.id]}
-                  </span>
+                <div className="flex min-w-0 items-start gap-3">
+                  <SourceBadge type={source.badge} className="mt-0.5 shrink-0" />
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-[16px] font-semibold text-fg">{src.name}</h3>
-                      <span className="rounded-md bg-raised px-2 py-0.5 text-xs text-muted">
-                        {src.type}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-[15px] text-muted">{src.description}</p>
+                    <h3 className="text-[16px] font-semibold text-fg">{source.name}</h3>
+                    <p className="mt-0.5 text-[15px] text-muted">{source.howToSave}</p>
                     <p className="mt-0.5 text-[15px] text-muted">
-                      {src.count || 0} {src.count === 1 ? "memory" : "memories"}
-                      {src.lastSync && src.lastSync !== "Ready to sync"
-                        ? ` · last saved ${src.lastSync.toLowerCase()}`
-                        : ""}
+                      {source.count} {source.count === 1 ? "memory" : "memories"}
+                      {source.lastSaved ? ` · last saved ${source.lastSaved}` : ""}
                     </p>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-3 self-end sm:self-center">
-                  {onAskAboutSource && MEMORY_SOURCE_MAP[src.id] && (src.count ?? 0) > 0 ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      leadingIcon={<IconMessage size={16} />}
-                      onClick={() => {
-                        const type = MEMORY_SOURCE_MAP[src.id] as SourceType;
-                        onAskAboutSource(type, SCOPE_LABELS[type]);
-                      }}
-                    >
-                      Ask Echo about these
-                    </Button>
-                  ) : null}
-                  <span
-                    className={cx(
-                      "text-[15px] font-medium",
-                      src.status === "Active" ? "text-fg" : "text-muted",
-                    )}
-                  >
-                    {src.status}
-                  </span>
+                {onAskAboutSource && type && source.count > 0 ? (
                   <Button
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
-                    onClick={() => toggleSourceStatus(src.id)}
-                    loading={isUpdating === src.id}
-                    aria-label={`${actionLabel(src)} ${src.name}`}
+                    leadingIcon={<IconMessage size={16} />}
+                    onClick={() => onAskAboutSource(type, SCOPE_LABELS[type])}
+                    className="shrink-0 self-end sm:self-center"
                   >
-                    {actionLabel(src)}
+                    Ask Echo about these
                   </Button>
-                </div>
+                ) : null}
               </li>
-            ))}
-          </ul>
-        )}
+            );
+          })}
+        </ul>
       </Card>
 
       <Card as="section" aria-labelledby="upload-heading" padding="lg">
@@ -458,70 +263,6 @@ export default function ConnectedSourcesView({
           {uploadSuccess}
         </p>
       </Card>
-
-      <Modal
-        open={isConnectModalOpen}
-        onClose={() => setIsConnectModalOpen(false)}
-        title="Add a source"
-        description="Choose what Sentiora should save."
-        size="lg"
-        footer={
-          <>
-            <span className="mr-auto self-center text-[15px] text-muted">
-              {allAvailableSources.length} sources
-            </span>
-            <Button onClick={() => setIsConnectModalOpen(false)}>Done</Button>
-          </>
-        }
-      >
-        <label htmlFor="sources-search" className="sr-only">
-          Search sources
-        </label>
-        <Input
-          id="sources-search"
-          value={modalSearch}
-          onChange={(e) => setModalSearch(e.target.value)}
-          placeholder="Search sources"
-          leadingIcon={<IconSearch size={18} />}
-        />
-        <ul className="mt-4 space-y-2">
-          {modalFilteredSources.map((channel) => (
-            <li
-              key={channel.id}
-              className="flex items-center justify-between gap-3 rounded-card border border-line p-3"
-            >
-              <div className="flex min-w-0 items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-btn bg-raised text-fg">
-                  {SOURCE_ICONS[channel.id]}
-                </span>
-                <div className="min-w-0">
-                  <p className="font-semibold text-fg">{channel.name}</p>
-                  <p className="text-[15px] text-muted">{channel.description}</p>
-                </div>
-              </div>
-              {!channel.available ? (
-                <Tag className="shrink-0">Coming soon</Tag>
-              ) : channel.status === "Active" ? (
-                <span className="inline-flex shrink-0 items-center gap-1 text-[15px] text-muted">
-                  <IconCheck size={16} />
-                  Added
-                </span>
-              ) : (
-                <Button
-                  size="sm"
-                  variant={channel.status === "Paused" ? "secondary" : "primary"}
-                  onClick={() => toggleSourceStatus(channel.id)}
-                  loading={isUpdating === channel.id}
-                  aria-label={`${channel.status === "Paused" ? "Resume" : "Add"} ${channel.name}`}
-                  className="shrink-0"
-                >
-                  {channel.status === "Paused" ? "Resume" : "Add"}
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Modal>
     </div>
   );
 }

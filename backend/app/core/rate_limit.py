@@ -136,6 +136,16 @@ def limit_login(request: Request, settings: Settings | None = None) -> None:
     )
 
 
+def limit_password_check(request: Request, user_id: str, settings: Settings | None = None) -> None:
+    """A signed-in password check: the sign-in limit, per address and per account.
+
+    Per account too, so a stolen session can't guess the password from many addresses.
+    """
+    cfg = settings or get_settings()
+    limit_login(request, cfg)
+    enforce_rate_limit(f"password:user:{user_id}", cfg.rate_limit_login_per_minute, 60)
+
+
 def limit_register(request: Request, settings: Settings | None = None) -> None:
     cfg = settings or get_settings()
     enforce_rate_limit(

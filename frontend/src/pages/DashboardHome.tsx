@@ -41,7 +41,7 @@ const PAGE_HEADINGS: Partial<Record<NavTab, { title: string; subtitle: string }>
   search: { title: "Search", subtitle: "Find a memory by what it said, its title or its address." },
   sources: {
     title: "Sources",
-    subtitle: "Choose what Sentiora saves, and upload files.",
+    subtitle: "See how to save, and upload files.",
   },
   privacy: { title: "Privacy", subtitle: "Blocked sites and exporting your memory." },
   settings: { title: "Settings", subtitle: "Your profile and preferences." },
