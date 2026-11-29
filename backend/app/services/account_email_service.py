@@ -18,7 +18,7 @@ from app.workers.queue import email_queue
 
 logger = logging.getLogger(__name__)
 
-AccountEmail = Literal["password_reset", "password_changed"]
+AccountEmail = Literal["password_reset", "password_changed", "verify_email"]
 
 _JOB = "app.workers.jobs.account_email.send_account_email"
 _RETRY_SECONDS = [30, 120, 600]

@@ -89,6 +89,24 @@ def _layout(heading: str, body: str, button: tuple[str, str] | None = None) -> s
     )
 
 
+def verification_email(code: str, minutes: int) -> Email:
+    body = (
+        f"Enter this code in Sentiora to confirm your email. It works for {minutes} minutes. "
+        "We never ask for it anywhere else. If you didn't sign up, ignore this email."
+    )
+    spaced = html.escape(f"{code[:3]} {code[3:]}")
+    # The code isn't in the subject, which shows on locked screens.
+    return Email(
+        subject="Confirm your email for Sentiora",
+        text=f"{code}\n\n{body}\n",
+        html=_layout("Confirm your email", body).replace(
+            "</div></body>",
+            '<p style="margin:28px 0 0;font-size:34px;font-weight:700;letter-spacing:4px">'
+            f"{spaced}</p></div></body>",
+        ),
+    )
+
+
 def password_reset_email(link: str, minutes: int) -> Email:
     body = (
         "Someone asked to reset the password for this Sentiora account. The link works "

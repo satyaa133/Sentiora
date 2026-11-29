@@ -1,11 +1,12 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Button, IconAlert, PRIVACY_NOTICE_TEXT, TextField, cx, newPasswordIssue } from "@shared/ui";
+import { Button, IconAlert, PRIVACY_NOTICE_TEXT, TextField, VerifyEmailForm, cx, newPasswordIssue } from "@shared/ui";
 import AuthLayout from "../components/AuthLayout";
 import PasswordField from "../components/PasswordField";
 import { useAuth } from "../context/AuthContext";
 import { getApiErrorMessage } from "../services/apiClient";
-import { isTrustedEmail } from "../utils/trustedEmail";
+import { resendVerification, verifyEmail } from "../services/verificationService";
+import { signUpEmailIssue } from "../utils/signUpEmail";
 
 export default function SignUp() {
   const { register, login } = useAuth();
@@ -16,6 +17,7 @@ export default function SignUp() {
   const [password, setPassword] = useState("");
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [errors, setErrors] = useState<{
     fullName?: string;
     email?: string;
@@ -47,11 +49,9 @@ export default function SignUp() {
     }
     if (!email) {
       errs.email = "Email address is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      errs.email = "Please enter a valid email.";
-    } else if (!isTrustedEmail(email)) {
-      errs.email =
-        "Please use a valid email address.";
+    } else {
+      const emailIssue = signUpEmailIssue(email);
+      if (emailIssue) errs.email = emailIssue;
     }
     const passwordIssue = newPasswordIssue(password);
     if (passwordIssue) errs.password = passwordIssue;
@@ -70,7 +70,10 @@ export default function SignUp() {
     setErrors({});
 
     try {
-      await register(email, password, fullName.trim());
+      if (await register(email, password, fullName.trim())) {
+        setVerifying(true);
+        return;
+      }
       // Auto-login after registration and navigate to onboarding first
       await login(email, password);
       navigate("/onboarding");
@@ -90,6 +93,24 @@ export default function SignUp() {
   }
 
   const strength = getPasswordStrength(password);
+
+  if (verifying) {
+    return (
+      <AuthLayout title="Confirm your email" echo="happy">
+        <VerifyEmailForm
+          email={email}
+          onVerify={async (code) => {
+            await verifyEmail(email, code);
+            await login(email, password);
+            navigate("/onboarding");
+          }}
+          onResend={() => resendVerification(email)}
+          describeError={(err) => getApiErrorMessage(err, "Something went wrong. Please try again.")}
+          onBack={() => setVerifying(false)}
+        />
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout

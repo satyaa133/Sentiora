@@ -154,6 +154,29 @@ def limit_reset_password(request: Request) -> None:
     enforce_rate_limit(f"reset:ip:{client_ip(request)}", RESET_PASSWORD_PER_IP, 3600)
 
 
+RESEND_CODE_PER_MINUTE = 1
+RESEND_CODE_PER_HOUR = 5
+RESEND_CODE_PER_IP = 10
+VERIFY_PER_EMAIL = 20
+VERIFY_PER_IP = 30
+
+
+def _address_key(email: str) -> str:
+    return hashlib.sha256(email.strip().lower().encode("utf-8")).hexdigest()
+
+
+def limit_resend_code(request: Request, email: str) -> None:
+    enforce_rate_limit(f"otp:resend:ip:{client_ip(request)}", RESEND_CODE_PER_IP, 3600)
+    address = _address_key(email)
+    enforce_rate_limit(f"otp:resend:minute:{address}", RESEND_CODE_PER_MINUTE, 60)
+    enforce_rate_limit(f"otp:resend:hour:{address}", RESEND_CODE_PER_HOUR, 3600)
+
+
+def limit_verify_code(request: Request, email: str) -> None:
+    enforce_rate_limit(f"otp:verify:ip:{client_ip(request)}", VERIFY_PER_IP, 3600)
+    enforce_rate_limit(f"otp:verify:email:{_address_key(email)}", VERIFY_PER_EMAIL, 3600)
+
+
 WAITLIST_PER_USER = 10
 
 

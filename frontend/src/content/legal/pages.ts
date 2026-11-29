@@ -111,7 +111,7 @@ const PRIVACY: PublicPage = {
           list: [
             "Your account and saves: until you delete them or your account.",
             "A save you delete: its text, title, address, summary and search pieces are erased from our database at once. An empty record with the date stays until you delete your account.",
-            "Cached answers: up to 24 hours.",
+            "Cached answers: up to 24 hours. Email confirmation codes: 10 minutes, stored scrambled.",
             "Password reset links: 30 minutes; a used or expired link's record stays until you ask for another or delete your account.",
             "Sign-in records, ratings, waitlist choice and AI usage records: until you delete your account.",
             "Server logs and backups: {{logAndBackupRetention}}.",

@@ -54,6 +54,8 @@ class PasswordResetService:
             self.db.rollback()
             raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=_INVALID)
         user.password_hash = password_hash
+        # The link arrived in that inbox, which proves the email (D26).
+        user.is_email_verified = True
         # Commits the token, the password and the sessions together.
         AuthRepository(self.db).revoke_user_token_family(user.id)
         return user.id

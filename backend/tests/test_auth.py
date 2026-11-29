@@ -58,7 +58,7 @@ def test_auth_flow(clean_db) -> None:
 
     # 3b. Untrusted email provider check
     untrusted_reg_payload = {
-        "email": "test_untrusted@disposablemail12345.xyz",
+        "email": "test_untrusted@mailinator.com",
         "password": "Password123!",
         "full_name": "Untrusted User",
         "privacy_consent_version": "2026-11-20",
