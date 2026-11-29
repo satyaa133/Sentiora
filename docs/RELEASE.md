@@ -48,16 +48,12 @@ No real server or cloud account was used.
 
 ### AI provider configuration
 
-- Chat: `LLM_PROVIDER=openai|gemini|openrouter` plus its key.
-- Semantic search needs an **embedding** key: `OPENAI_API_KEY`
-  (`text-embedding-3-small`) or `GEMINI_API_KEY` (`gemini-embedding-001` or
-  another model that outputs 1536 dimensions). OpenRouter provides chat only.
-- `EMBEDDING_PROVIDER=auto` picks a provider as described in `.env.example`;
-  `none` forces lexical-only search.
-- Vectors are model-specific: after changing the embedding model, re-capture
-  memories so stored vectors and query vectors come from the same model.
-- Without any key, capture still works, search is lexical, and Ask returns a
-  grounded local answer from retrieved memory (`used_fallback: true`).
+- **Embeddings and reranking run locally** (`EMBEDDING_PROVIDER=local`, models baked
+  into the image) and need no key. Search and instant answers work with no AI key.
+- **Written AI answers and summaries** need `LLM_PROVIDER` and its key. The production
+  provider is undecided (REBUILD_PLAN O2). `docker-compose.prod.yml` does not forward
+  `GROQ_API_KEY` yet (S10).
+- `RAG_MIN_SIMILARITY` is tuned per embedding model; keep 0.65 with the local model.
 
 ## 2. Chrome Web Store packaging
 
@@ -95,16 +91,14 @@ and uploads nothing.
   the user captures, account email.
 - Purpose: building the user's private searchable memory and answering the
   user's questions with citations.
-- Sent to: the Sentiora API at `VITE_API_BASE_URL`; when configured server-side,
-  text is sent to the chosen AI provider (OpenAI, Google Gemini, OpenRouter) for
-  embeddings and answers.
+- Sent to: the Sentiora API at `VITE_API_BASE_URL`; for written AI answers and
+  summaries, the question and relevant text from saves go to the chosen AI provider.
+  Search, embeddings and instant answers stay on our servers.
 - Not sold; not used for advertising.
 
 ### Outstanding human decisions before submission
 
-1. **Icons are placeholders** (`extension/public/icons/icon.svg`, rendered by
-   `npm run icons:extension`). Replace with approved brand art and store
-   screenshots / promo tiles.
+1. **Store screenshots and promo tiles** (brand icons are done).
 2. **Privacy policy URL** and the final data-use disclosure text (above is a
    draft; do not publish claims that have not been reviewed).
 3. **Production API origin** for `VITE_API_BASE_URL`, and the dashboard origin
@@ -134,8 +128,8 @@ and uploads nothing.
   caption files to requests made outside its player (missing proof-of-origin
   token), and in automated or signed-out browsers its own transcript panel
   request fails (HTTP 400). In those cases capture reports
-  `YOUTUBE_TRANSCRIPT_FETCH_FAILED` honestly. Verify transcript capture in a normal
-  signed-in Chrome profile before release.
+  `YOUTUBE_TRANSCRIPT_FETCH_FAILED` honestly. Capture in a normal
+  signed-in Chrome profile was checked by the owner on 2026-11-24.
 - Opt-in checks: `SENTIORA_LIVE_YOUTUBE=1 npx vitest run src/content/youtubeCapture.live.test.ts`
   (in `extension/`) and `npm run verify:youtube-extension` (loads the built
   extension into Chromium and extracts a live video without saving it).

@@ -4,7 +4,7 @@ This file is the single source of truth for the Sentiora UI/UX redesign.
 It covers the web app (`frontend/`), the Chrome extension popup (`extension/`) and shared UI (`shared/`).
 Reference screenshots live in `docs/design/` (exported from the design canvas). The interactive reference is `docs/design/preview/sentiora-preview.html`: open it in a browser. It is a throwaway prototype for behavior and feel, not code to copy as-is. Where this spec and the preview disagree, this spec wins.
 
-Do not change backend APIs, auth logic, data fetching, routes or capture logic. This is a visual and UX rewrite only.
+Do not change backend APIs, auth logic, data fetching, routes or capture logic. This is a visual and UX rewrite only. (Stage W of `REBUILD_PLAN.md` adds routes, account features and source changes; it overrides this line.)
 
 ---
 

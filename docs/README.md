@@ -5,7 +5,7 @@
 ## Read first
 
 1. [REBUILD_PLAN.md](REBUILD_PLAN.md) - Rebuild plan (v3)
-The stages S0–S10, decisions, target architecture, and every planned table, endpoint and setting.
+The stages S0–S9, W and S10, decisions, target architecture, and every planned table, endpoint and setting.
 
 2. [TASKS.md](TASKS.md) - Project Tasks & Progress Tracker
 Single source of truth for progress: which stage is current and what is done.
