@@ -5,10 +5,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import apiClient, { refreshAccessToken } from "../services/apiClient";
+import { markPasswordChanged } from "../utils/passwordChangedNotice";
 import {
   broadcastAuthLogout,
   broadcastAuthSync,
@@ -46,6 +48,11 @@ interface AuthUser {
   source_preferences: SourcePreferencesMap | null;
 }
 
+export interface ProfileChanges {
+  display_name?: string;
+  timezone?: string;
+}
+
 interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
@@ -53,6 +60,10 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<AuthUser>;
   register: (email: string, password: string, fullName: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Save the display name or time zone. */
+  updateProfile: (changes: ProfileChanges) => Promise<void>;
+  /** Change the password; every session ends, so this signs out. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   /** Delete the account and everything in it (needs the password), then sign out. */
   deleteAccount: (password: string) => Promise<void>;
   refreshUser: () => Promise<AuthUser | null>;
@@ -85,10 +96,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Read by clearSession, which must not depend on `user`.
+  const signedInRef = useRef(false);
+  useEffect(() => {
+    signedInRef.current = user !== null;
+  }, [user]);
+
   const clearSession = useCallback(() => {
+    // This tab hears its own announcement, so only the first call announces:
+    // answering every one would sign out forever, including the next sign-in.
+    const announce = signedInRef.current || Boolean(getAccessToken() || getRefreshToken());
+    signedInRef.current = false;
     clearAuthStorage();
     resetPrivacyConsentCache();
-    broadcastAuthLogout();
+    if (announce) broadcastAuthLogout();
     setUser(null);
   }, []);
 
@@ -273,6 +294,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const updateProfile = useCallback(async (changes: ProfileChanges) => {
+    const response = await apiClient.patch<{ success: boolean; data: UserProfile }>(
+      "/users/me/profile",
+      changes,
+    );
+    const saved = response.data.data;
+    setUser((prev) =>
+      prev
+        ? {
+            ...prev,
+            profile: {
+              ...(prev.profile ?? saved),
+              display_name: saved.display_name,
+              timezone: saved.timezone,
+            },
+          }
+        : prev,
+    );
+  }, []);
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      await apiClient.put("/auth/change-password", {
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      markPasswordChanged();
+      clearSession();
+    },
+    [clearSession],
+  );
+
   const deleteAccount = useCallback(
     async (password: string) => {
       await apiClient.delete("/users/me", { data: { password } });
@@ -344,6 +397,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         logout,
+        updateProfile,
+        changePassword,
         deleteAccount,
         refreshUser: fetchCurrentUser,
         completeOnboarding,

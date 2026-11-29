@@ -1,14 +1,17 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button, IconAlert, TextField } from "@shared/ui";
 import AuthLayout from "../components/AuthLayout";
 import PasswordField from "../components/PasswordField";
 import { useAuth } from "../context/AuthContext";
 import { getApiErrorMessage } from "../services/apiClient";
+import { clearPasswordChanged, wasPasswordChanged } from "../utils/passwordChangedNotice";
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [passwordChanged] = useState(wasPasswordChanged);
+  useEffect(clearPasswordChanged, []);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -65,6 +68,11 @@ export default function Login() {
         </>
       }
     >
+      {passwordChanged && !errors.general ? (
+        <p role="status" className="mb-5 rounded-btn bg-raised px-4 py-3 text-[15px] text-fg">
+          Your password was changed. Sign in with the new one.
+        </p>
+      ) : null}
       {errors.general && (
         <p
           role="alert"

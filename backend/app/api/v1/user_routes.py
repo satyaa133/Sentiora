@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session as DBSession
 from app.api.deps import get_current_user, get_db
 from app.models.user import User
 from app.schemas.envelope import response_meta
-from app.core.rate_limit import limit_login
+from app.core.rate_limit import limit_password_check
 from app.schemas.privacy import DeleteAccountRequest, PrivacyConsentRequest
+from app.schemas.profile import ProfileUpdateRequest
 from app.services.account_service import AccountService
 from app.schemas.source_preference import (
     BulkSourcePreferencesRequest,
@@ -58,6 +59,26 @@ def get_user_profile(
                 current_user.profile and current_user.profile.onboarding_completed
             ),
         },
+        "meta": response_meta(request).model_dump(),
+    }
+
+
+@router.patch(
+    "/me/profile",
+    status_code=status.HTTP_200_OK,
+    summary="Update the display name or time zone",
+    responses={422: {"description": "VALIDATION_ERROR: empty name or unknown time zone"}},
+)
+def update_profile(
+    req: ProfileUpdateRequest,
+    request: Request,
+    db: Annotated[DBSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> dict:
+    UserService(db).update_profile(current_user, req)
+    return {
+        "success": True,
+        "data": _serialize_profile(current_user),
         "meta": response_meta(request).model_dump(),
     }
 
@@ -187,7 +208,7 @@ def delete_account(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
     # Password guesses count against the same limit as sign-in attempts.
-    limit_login(request)
+    limit_password_check(request, str(current_user.id))
     AccountService(db).delete_account(current_user, req.password)
     return {
         "success": True,
