@@ -81,6 +81,8 @@ class Settings(BaseSettings):
     # are set. EMAIL_FROM is a sender Resend allows: "Sentiora <no-reply@...>".
     resend_api_key: str | None = None
     email_from: str | None = None
+    # New accounts must enter an emailed code before they can sign in (D26).
+    require_email_verification: bool = False
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 30
     llm_provider: str = "openai"
@@ -318,6 +320,15 @@ class Settings(BaseSettings):
                     "CORS_ORIGINS must list explicit origins (no '*') when "
                     "app_environment is not 'development'"
                 )
+        if (
+            self.app_environment.strip().lower() == "production"
+            and self.require_email_verification
+            and not self.email_enabled
+        ):
+            raise ValueError(
+                "REQUIRE_EMAIL_VERIFICATION needs RESEND_API_KEY and EMAIL_FROM in production: "
+                "nobody could receive a code"
+            )
         if self.app_environment.strip().lower() == "production" and self.email_enabled:
             base = self.app_base_url.strip().lower()
             if not base.startswith("https://") or "localhost" in base:

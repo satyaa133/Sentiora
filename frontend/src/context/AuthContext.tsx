@@ -58,7 +58,8 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
-  register: (email: string, password: string, fullName: string) => Promise<void>;
+  /** True when the emailed code must be entered before signing in (W8). */
+  register: (email: string, password: string, fullName: string) => Promise<boolean>;
   logout: () => Promise<void>;
   /** Save the display name or time zone. */
   updateProfile: (changes: ProfileChanges) => Promise<void>;
@@ -283,13 +284,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(
     async (email: string, password: string, fullName: string) => {
-      await apiClient.post("/auth/register", {
+      const response = await apiClient.post<{
+        data?: { verification_required?: boolean };
+      }>("/auth/register", {
         email,
         password,
         full_name: fullName,
         // The notice shown on the sign-up page (D10); the API stores it.
         privacy_consent_version: PRIVACY_NOTICE_VERSION,
       });
+      return response.data?.data?.verification_required === true;
     },
     [],
   );

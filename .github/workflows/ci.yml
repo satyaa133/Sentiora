@@ -110,6 +110,12 @@ jobs:
           REDIS_URL: redis://localhost:6379/0
         run: npm run test:e2e
 
+      - name: End-to-end sign-up with email verification on
+        env:
+          DATABASE_URL: postgresql+psycopg://postgres:CHANGE_ME_LOCAL_DEV@localhost:5432/Sentiora
+          REDIS_URL: redis://localhost:6379/0
+        run: npm run test:e2e:verify
+
       - name: Build
         run: npm run build
 

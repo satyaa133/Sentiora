@@ -16,6 +16,7 @@ from app.core.security import (
 )
 from app.repositories.auth_repository import AuthRepository
 from app.repositories.user_repository import UserRepository
+from app.services.email_verification_service import must_verify
 from app.schemas.auth import (
     AuthTokenData,
     AuthUserInfo,
@@ -51,12 +52,14 @@ class AuthService:
             password_hash=hashed_pwd,
             full_name=req.full_name,
             privacy_consent_version=req.privacy_consent_version,
+            email_verification_required=get_settings().require_email_verification,
         )
 
         return RegisterResponseData(
             user_id=user.id,
             email=user.email,
             email_verified=user.is_email_verified,
+            verification_required=must_verify(user),
         )
 
     def login(
@@ -92,6 +95,16 @@ class AuthService:
             )
 
         login_backoff.record_success(req.email, ip_address)
+
+        # Only after the right password, so it reveals nothing about an account.
+        if must_verify(user):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "code": "AUTH_EMAIL_NOT_VERIFIED",
+                    "message": "Enter the code we emailed you to finish signing up.",
+                },
+            )
 
         session_expires = datetime.now(UTC) + timedelta(
             days=settings.refresh_token_expire_days

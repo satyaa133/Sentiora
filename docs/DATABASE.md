@@ -5,8 +5,8 @@ PostgreSQL 16 with the `pgvector` extension (image
 SQLAlchemy models in `backend/app/models/` and changed only through Alembic
 migrations in `backend/alembic/versions/`.
 
-This file describes the schema at migration head **`012_plan_waitlist`**
-(checked against a live database on 2026-11-20; `011` and `012` added 2026-11-29). It replaces
+This file describes the schema at migration head **`013_email_verification`**
+(checked against a live database on 2026-11-20; `011`–`013` added 2026-11-29). It replaces
 `06_Database_Schema_Design_v1.2.pdf` (archived), which designed many tables
 that were never built. Planned changes are in `REBUILD_PLAN.md` section 7.
 
@@ -66,6 +66,7 @@ All timestamps are `timestamptz` (UTC). All primary keys are UUIDs.
 | `email` | varchar | no | unique |
 | `password_hash` | text | yes | bcrypt |
 | `is_email_verified` | boolean | no | `false` |
+| `email_verification_required` | boolean | no | false; true for accounts created while `REQUIRE_EMAIL_VERIFICATION` is on (D26) |
 | `is_active` | boolean | no | `true`; `false` = `AUTH_ACCOUNT_DISABLED` |
 | `last_login_at` | timestamptz | yes | |
 | `created_at`, `updated_at` | timestamptz | no | `now()` |
@@ -294,7 +295,8 @@ Applied in this order (`down_revision` chain):
 | `009_enrichment` | `009_enrichment.py` | `memory_items` enrichment columns, `memory_chunks.context`, `memory_questions` |
 | `010_privacy_consent` | `010_privacy_consent.py` | `users.privacy_consent_version`, `users.privacy_consented_at` |
 | `011_password_reset` | `011_password_reset.py` | `password_reset_tokens` |
-| `012_plan_waitlist` | `012_plan_waitlist.py` | `plan_waitlist` (**head**) |
+| `012_plan_waitlist` | `012_plan_waitlist.py` | `plan_waitlist` |
+| `013_email_verification` | `013_email_verification.py` | `users.email_verification_required` (**head**) |
 
 Commands (from the repo root):
 

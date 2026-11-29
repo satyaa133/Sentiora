@@ -34,6 +34,8 @@ os.environ["RERANKER_MODEL"] = "none"
 os.environ["RAG_MIN_SIMILARITY"] = "0.25"
 # Tests register accounts on the reserved example.com / example.dev domains.
 os.environ["ALLOW_TEST_EMAIL_DOMAINS"] = "true"
+# Off unless a test turns it on, whatever a developer's .env says.
+os.environ["REQUIRE_EMAIL_VERIFICATION"] = "false"
 for _key in (
     "OPENAI_API_KEY",
     "GEMINI_API_KEY",

@@ -1,10 +1,11 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Button, IconAlert, TextField } from "@shared/ui";
+import { Button, IconAlert, TextField, VerifyEmailForm } from "@shared/ui";
 import AuthLayout from "../components/AuthLayout";
 import PasswordField from "../components/PasswordField";
 import { useAuth } from "../context/AuthContext";
-import { getApiErrorMessage } from "../services/apiClient";
+import { getApiErrorCode, getApiErrorMessage } from "../services/apiClient";
+import { resendVerification, verifyEmail } from "../services/verificationService";
 import { clearPasswordChanged, wasPasswordChanged } from "../utils/passwordChangedNotice";
 
 export default function Login() {
@@ -16,6 +17,7 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [errors, setErrors] = useState<{
     email?: string;
     password?: string;
@@ -36,6 +38,11 @@ export default function Login() {
     return Object.keys(errs).length === 0;
   }
 
+  async function signIn() {
+    const currentUser = await login(email, password);
+    navigate(currentUser.onboarding_completed ? "/dashboard" : "/onboarding");
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!validate()) return;
@@ -44,15 +51,35 @@ export default function Login() {
     setErrors({});
 
     try {
-      const currentUser = await login(email, password);
-      navigate(currentUser.onboarding_completed ? "/dashboard" : "/onboarding");
+      await signIn();
     } catch (err) {
+      if (getApiErrorCode(err) === "AUTH_EMAIL_NOT_VERIFIED") {
+        setVerifying(true);
+        return;
+      }
       setErrors({
         general: getApiErrorMessage(err, "Something went wrong. Please try again."),
       });
     } finally {
       setIsLoading(false);
     }
+  }
+
+  if (verifying) {
+    return (
+      <AuthLayout title="Confirm your email" echo="happy">
+        <VerifyEmailForm
+          email={email}
+          onVerify={async (code) => {
+            await verifyEmail(email, code);
+            await signIn();
+          }}
+          onResend={() => resendVerification(email)}
+          describeError={(err) => getApiErrorMessage(err, "Something went wrong. Please try again.")}
+          onBack={() => setVerifying(false)}
+        />
+      </AuthLayout>
+    );
   }
 
   return (

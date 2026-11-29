@@ -83,6 +83,8 @@ def main() -> int:
         "EMAIL_FROM": "Sentiora <e2e@example.com>",
         "APP_BASE_URL": frontend_origin,
         "E2E_OUTBOX": str(outbox),
+        # Off, except for `npm run test:e2e:verify`.
+        "REQUIRE_EMAIL_VERIFICATION": os.environ.get("E2E_VERIFY_EMAIL", "false"),
         "RATE_LIMIT_REGISTER_PER_MINUTE": "1000",
         "RATE_LIMIT_LOGIN_PER_MINUTE": "1000",
         "RATE_LIMIT_CHAT_PER_MINUTE": "1000",

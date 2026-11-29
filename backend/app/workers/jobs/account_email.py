@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.repositories.user_repository import UserRepository
 from app.services import email_service
+from app.services.email_verification_service import CODE_SECONDS, create_code, must_verify
 from app.services.password_reset_service import RESET_MINUTES, PasswordResetService
 
 logger = logging.getLogger(__name__)
@@ -31,6 +32,10 @@ def send_account_email(kind: str, user_id: str | None) -> bool:
             email = email_service.password_reset_email(
                 f"{base}/reset-password#token={token}", RESET_MINUTES
             )
+        elif kind == "verify_email":
+            if not must_verify(user):
+                return False
+            email = email_service.verification_email(create_code(user.id), CODE_SECONDS // 60)
         elif kind == "password_changed":
             email = email_service.password_changed_email(f"{base}/forgot-password")
         else:

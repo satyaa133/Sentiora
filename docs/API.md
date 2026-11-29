@@ -102,7 +102,7 @@ per-account login back-off is still kept per process.
 
 ## Endpoints
 
-26 endpoints. Request and response models are in `api/openapi.json`.
+28 endpoints. Request and response models are in `api/openapi.json`.
 Prometheus metrics are served at `GET /metrics` (outside `/api/`, not in the
 OpenAPI schema; nginx doesn't forward it).
 
@@ -121,6 +121,8 @@ OpenAPI schema; nginx doesn't forward it).
 | POST | `/refresh-token` | — | New token pair from a refresh token |
 | POST | `/logout` | Bearer | Revoke the user's refresh tokens |
 | GET | `/me` | Bearer | Signed-in user's identity, with `privacy_consent_version` and `privacy_consent_current` |
+| POST | `/verify-email` | — | Confirm an email with its 6-digit code: `email`, `code`. 400 `AUTH_CODE_INVALID` for every failure; 5 tries per code, 10 minutes; 503 `EMAIL_UNAVAILABLE` without Redis |
+| POST | `/resend-verification` | — | Send a new code; the same 202 for every address. One a minute and 5 an hour per address, 10 an hour per IP |
 | POST | `/forgot-password` | — | Request a reset link by email; the same 202 for every address. 429 past 3 an hour per address or 10 per IP; 503 `EMAIL_UNAVAILABLE` when the server has no email provider |
 | POST | `/reset-password` | — | Set a new password with the emailed token (single use, 30 minutes). Ends every session; 400 `AUTH_RESET_TOKEN_INVALID` when unknown, used or expired; 10 an hour per IP |
 | PUT | `/change-password` | Bearer | Change password (current password required; 401 `AUTH_INVALID_CREDENTIALS` when wrong). Ends every session; rate-limited like sign-in, per address and per account. New passwords are at most 72 bytes |
@@ -259,6 +261,8 @@ UUIDs). Returns `{id, rating, created_at}`.
 | `AUTH_RESET_TOKEN_INVALID` | 400 | Password reset token invalid or expired |
 | `AUTH_FORBIDDEN` | 403 | Authenticated but not allowed |
 | `PRIVACY_CONSENT_REQUIRED` | 403 | An AI feature (AI answer, Summarise) without consent to the current privacy notice |
+| `AUTH_EMAIL_NOT_VERIFIED` | 403 | Right password, but the account must enter its emailed code first (`REQUIRE_EMAIL_VERIFICATION`) |
+| `AUTH_CODE_INVALID` | 400 | Verification code wrong, expired, used up or unknown |
 | `AUTH_ACCOUNT_DISABLED` | 403 | Account disabled |
 | `AUTH_EMAIL_ALREADY_EXISTS` | 409 | Registering an email that exists |
 | `EMAIL_UNAVAILABLE` | 503 | Password reset asked for on a server with no email provider |

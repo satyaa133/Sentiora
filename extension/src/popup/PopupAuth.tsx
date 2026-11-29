@@ -7,8 +7,9 @@ import {
   PRIVACY_NOTICE_VERSION,
   TextField,
   cx,
-  isTrustedEmail,
+  VerifyEmailForm,
   newPasswordIssue,
+  signUpEmailIssue,
 } from "@shared/ui";
 import { API_DISPLAY_URL, extApiFetch, ExtApiError } from "../services/extApiClient";
 import { appPageUrl } from "../shared/appUrl";
@@ -26,7 +27,53 @@ export default function PopupAuth({ onAuthChange }: PopupAuthProps) {
   // The privacy notice must be accepted to create an account (D10).
   const [agreed, setAgreed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function signIn() {
+    const loginResp = await extApiFetch<{
+      access_token: string;
+      refresh_token: string;
+      user: { id: string; email: string; is_email_verified: boolean };
+    }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+
+    const { access_token, refresh_token, user } = loginResp.data;
+    await setAccessToken(access_token);
+    await setRefreshToken(refresh_token);
+    await setCachedUser({
+      id: user.id,
+      email: user.email,
+      is_email_verified: user.is_email_verified ?? false,
+    });
+
+    if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
+      chrome.runtime.sendMessage({
+        type: "SYNC_AUTH_TOKENS",
+        payload: {
+          accessToken: access_token,
+          refreshToken: refresh_token,
+          user: {
+            id: user.id,
+            email: user.email,
+            is_email_verified: user.is_email_verified ?? false,
+          },
+        },
+      });
+    }
+
+    onAuthChange(true);
+
+    if (mode === "register") {
+      if (typeof chrome !== "undefined" && chrome.tabs) {
+        chrome.tabs.create({ url: appPageUrl("/onboarding") });
+      } else {
+        window.open(appPageUrl("/onboarding"), "_blank");
+      }
+    }
+  }
 
   async function handleAuth(e: React.FormEvent) {
     e.preventDefault();
@@ -36,14 +83,11 @@ export default function PopupAuth({ onAuthChange }: PopupAuthProps) {
     }
 
     if (mode === "register") {
-      if (
-        !isTrustedEmail(email, {
-          allowTestDomains: import.meta.env.VITE_ALLOW_TEST_EMAIL_DOMAINS === "true",
-        })
-      ) {
-        setError(
-          "Please use a valid email address.",
-        );
+      const emailIssue = signUpEmailIssue(email, {
+        allowTestDomains: import.meta.env.VITE_ALLOW_TEST_EMAIL_DOMAINS === "true",
+      });
+      if (emailIssue) {
+        setError(emailIssue);
         return;
       }
       const passwordIssue = newPasswordIssue(password);
@@ -62,7 +106,7 @@ export default function PopupAuth({ onAuthChange }: PopupAuthProps) {
 
     try {
       if (mode === "register") {
-        await extApiFetch("/auth/register", {
+        const created = await extApiFetch<{ verification_required?: boolean }>("/auth/register", {
           method: "POST",
           body: JSON.stringify({
             email,
@@ -71,53 +115,18 @@ export default function PopupAuth({ onAuthChange }: PopupAuthProps) {
             privacy_consent_version: PRIVACY_NOTICE_VERSION,
           }),
         });
-      }
-
-      const loginResp = await extApiFetch<{
-        access_token: string;
-        refresh_token: string;
-        user: { id: string; email: string; is_email_verified: boolean };
-      }>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-      });
-
-      const { access_token, refresh_token, user } = loginResp.data;
-      await setAccessToken(access_token);
-      await setRefreshToken(refresh_token);
-      await setCachedUser({
-        id: user.id,
-        email: user.email,
-        is_email_verified: user.is_email_verified ?? false,
-      });
-
-      if (typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
-        chrome.runtime.sendMessage({
-          type: "SYNC_AUTH_TOKENS",
-          payload: {
-            accessToken: access_token,
-            refreshToken: refresh_token,
-            user: {
-              id: user.id,
-              email: user.email,
-              is_email_verified: user.is_email_verified ?? false,
-            },
-          },
-        });
-      }
-
-      onAuthChange(true);
-
-      if (mode === "register") {
-        if (typeof chrome !== "undefined" && chrome.tabs) {
-          chrome.tabs.create({ url: appPageUrl("/onboarding") });
-        } else {
-          window.open(appPageUrl("/onboarding"), "_blank");
+        if (created.data?.verification_required) {
+          setVerifying(true);
+          return;
         }
       }
+
+      await signIn();
     } catch (err) {
       if (err instanceof ExtApiError) {
-        if (err.code === "AUTH_INVALID_CREDENTIALS") {
+        if (err.code === "AUTH_EMAIL_NOT_VERIFIED") {
+          setVerifying(true);
+        } else if (err.code === "AUTH_INVALID_CREDENTIALS") {
           setError(
             "Invalid email or password. If you haven't created an account, choose Create account above.",
           );
@@ -139,6 +148,36 @@ export default function PopupAuth({ onAuthChange }: PopupAuthProps) {
     } finally {
       setIsLoading(false);
     }
+  }
+
+  if (verifying) {
+    return (
+      <section className="space-y-4 px-5 pb-5 pt-6">
+        <h1 className="font-display text-[22px] font-bold tracking-tight">Confirm your email</h1>
+        <VerifyEmailForm
+          email={email}
+          onVerify={async (code) => {
+            await extApiFetch("/auth/verify-email", {
+              method: "POST",
+              body: JSON.stringify({ email, code }),
+            });
+            await signIn();
+          }}
+          onResend={async () => {
+            await extApiFetch("/auth/resend-verification", {
+              method: "POST",
+              body: JSON.stringify({ email }),
+            });
+          }}
+          describeError={(err) =>
+            err instanceof ExtApiError
+              ? err.message
+              : `Unable to connect to the Sentiora server at ${API_DISPLAY_URL}.`
+          }
+          onBack={() => setVerifying(false)}
+        />
+      </section>
+    );
   }
 
   return (

@@ -47,6 +47,7 @@
     "typecheck:shared": "npm run typecheck --workspace shared",
     "typecheck:backend": "node scripts/run-python.mjs -m mypy app",
     "test:e2e": "playwright test",
+    "test:e2e:verify": "node scripts/e2e-verify.mjs",
     "test:db:prepare": "node scripts/run-python.mjs -m tests.testdb prepare",
     "verify:youtube-extension": "node scripts/verify-youtube-extension.mjs",
     "compose:up": "docker compose up -d postgres redis",

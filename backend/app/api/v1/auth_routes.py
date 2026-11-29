@@ -10,7 +10,9 @@ from app.core.rate_limit import (
     limit_password_check,
     limit_refresh,
     limit_register,
+    limit_resend_code,
     limit_reset_password,
+    limit_verify_code,
 )
 from app.core.config import get_settings
 from app.models.user import User
@@ -23,11 +25,17 @@ from app.schemas.auth import (
     RefreshTokenRequest,
     RegisterRequest,
     RegisterResponseData,
+    ResendVerificationRequest,
     ResetPasswordRequest,
+    VerifyEmailRequest,
 )
 from app.schemas.envelope import APIResponse, response_meta
 from app.services.account_email_service import queue_account_email
 from app.services.auth_service import AuthService
+from app.services.email_verification_service import (
+    EMAIL_UNAVAILABLE,
+    EmailVerificationService,
+)
 from app.services.password_reset_service import PasswordResetService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -43,11 +51,14 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 def register(
     req: RegisterRequest,
     request: Request,
+    background: BackgroundTasks,
     db: Annotated[DBSession, Depends(get_db)],
 ) -> APIResponse[RegisterResponseData]:
     service = AuthService(db)
     limit_register(request)
     data = service.register(req)
+    if data.verification_required:
+        queue_account_email("verify_email", data.user_id, background)
     return APIResponse(data=data, meta=response_meta(request))
 
 
@@ -127,6 +138,57 @@ def get_current_user_me(
             "is_active": current_user.is_active,
             **consent_fields(current_user),
         },
+        "meta": response_meta(request).model_dump(),
+    }
+
+
+@router.post(
+    "/verify-email",
+    status_code=status.HTTP_200_OK,
+    summary="Confirm the email with the code that was sent to it",
+    responses={
+        400: {"description": "AUTH_CODE_INVALID: wrong, expired, used up or unknown"},
+        429: {"description": "RATE_LIMITED"},
+        503: {"description": "EMAIL_UNAVAILABLE"},
+    },
+)
+def verify_email(
+    req: VerifyEmailRequest,
+    request: Request,
+    db: Annotated[DBSession, Depends(get_db)],
+) -> dict:
+    limit_verify_code(request, req.email)
+    EmailVerificationService(db).verify(req.email, req.code)
+    return {
+        "success": True,
+        "data": {"message": "Your email is confirmed."},
+        "meta": response_meta(request).model_dump(),
+    }
+
+
+@router.post(
+    "/resend-verification",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Send a new code (same answer for every address)",
+    responses={
+        429: {"description": "RATE_LIMITED: one a minute and 5 an hour per address"},
+        503: {"description": "EMAIL_UNAVAILABLE"},
+    },
+)
+def resend_verification(
+    req: ResendVerificationRequest,
+    request: Request,
+    background: BackgroundTasks,
+    db: Annotated[DBSession, Depends(get_db)],
+) -> dict:
+    limit_resend_code(request, req.email)
+    if not get_settings().email_enabled:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=EMAIL_UNAVAILABLE)
+    user_id = EmailVerificationService(db).account_to_verify(req.email)
+    queue_account_email("verify_email", user_id, background)
+    return {
+        "success": True,
+        "data": {"message": "If this email is waiting to be confirmed, a new code is on its way."},
         "meta": response_meta(request).model_dump(),
     }
 
