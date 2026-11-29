@@ -17,6 +17,8 @@ const storage = vi.hoisted(() => ({
   setRefreshToken: vi.fn(),
   clearAllAuthData: vi.fn(),
   getUserBlockedDomains: vi.fn(),
+  getAiChatsAllowed: vi.fn(),
+  setAiChatsAllowed: vi.fn(),
 }));
 vi.mock("../services/storage", () => storage);
 
@@ -363,5 +365,118 @@ describe("popup", () => {
     expect(forceCalls()).toBe(1);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(forceCalls()).toBe(2));
+  });
+});
+
+describe("site rules (W6)", () => {
+  const CHAT = { url: "https://claude.ai/chat/1", title: "Connection pools - Claude" };
+  const sentCaptures = (chromeMock: ReturnType<typeof installChrome>) =>
+    chromeMock.runtime.sendMessage.mock.calls.filter(([m]) => m.type.startsWith("CAPTURE_"));
+  const posts = () => api.extApiFetch.mock.calls.filter(([, init]) => init?.method === "POST");
+
+  function preference(chatgpt: string | undefined) {
+    api.extApiFetch.mockImplementation(async (path: string) =>
+      path === "/users/me/source-preferences"
+        ? { data: { sources: { chatgpt } } }
+        : path.startsWith("/memory-items?")
+          ? { data: RECENT }
+          : { data: {} },
+    );
+  }
+
+  it.each([undefined, "not_connected", "paused"])(
+    "an AI chat can't be saved when the preference is %s",
+    async (value) => {
+      signedIn();
+      preference(value);
+      const chromeMock = installChrome(CHAT);
+      render(<App />);
+      expect(await screen.findByText(/saving them is off/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Save now" })).toBeNull();
+      expect(storage.setAiChatsAllowed).toHaveBeenLastCalledWith(false);
+      expect(sentCaptures(chromeMock)).toEqual([]);
+      fireEvent.click(screen.getByRole("button", { name: "Open Sources" }));
+      expect(chromeMock.tabs.create).toHaveBeenCalledWith(
+        expect.objectContaining({ url: expect.stringMatching(/\/sources$/) }),
+      );
+    },
+  );
+
+  it("counts as off when the setting can't be read", async () => {
+    signedIn();
+    api.extApiFetch.mockImplementation(async (path: string) => {
+      if (path === "/users/me/source-preferences") throw new Error("offline");
+      return { data: RECENT };
+    });
+    installChrome(CHAT);
+    render(<App />);
+    expect(await screen.findByText(/saving them is off/)).toBeInTheDocument();
+  });
+
+  it("an AI chat can be saved once turned on, and only on a click", async () => {
+    signedIn();
+    preference("active");
+    const chromeMock = installChrome({
+      ...CHAT,
+      forceCapture: {
+        success: true,
+        payload: { source_type: "webpage", url: CHAT.url, title: "Claude: pools", content: "x".repeat(60) },
+      },
+      captureResult: { success: true, status: "pending", memoryId: "m9" },
+    });
+    render(<App />);
+    const save = await screen.findByRole("button", { name: "Save now" });
+    expect(sentCaptures(chromeMock)).toEqual([]);
+    fireEvent.click(save);
+    await waitFor(() => expect(sentCaptures(chromeMock)).toHaveLength(1));
+  });
+
+  it("explains a private GitHub page", async () => {
+    signedIn();
+    installChrome({
+      url: "https://github.com/acme/secret",
+      title: "acme/secret",
+      sensitivity: "github_private",
+    });
+    render(<App />);
+    expect(await screen.findByText(/discussions of public repositories/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save now" })).toBeNull();
+  });
+
+  it("says when only part of an article is visible", async () => {
+    signedIn();
+    installChrome({
+      url: "https://writer.substack.com/p/x",
+      title: "Paid post",
+      forceCapture: { success: false, skipped: true, reason: "paywalled" },
+    });
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Save now" }));
+    expect(await screen.findByText(/Only part of this article is visible/)).toBeInTheDocument();
+  });
+
+  it("sends nothing, not even a title, when the page's own checks can't run", async () => {
+    signedIn();
+    const chromeMock = installChrome({ url: "https://github.com/acme/secret", title: "acme/secret" });
+    chromeMock.tabs.sendMessage.mockImplementation(
+      (_id: number, _message: { type: string }, _opts: unknown, callback: (r: unknown) => void) => {
+        chromeMock.runtime.lastError = { message: "Could not establish connection. Receiving end does not exist." };
+        callback(undefined);
+        chromeMock.runtime.lastError = undefined;
+      },
+    );
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Save now" }));
+    expect(await screen.findByText(/Reload it and try again/)).toBeInTheDocument();
+    expect(sentCaptures(chromeMock)).toEqual([]);
+    expect(posts()).toEqual([]);
+  });
+
+  it("has no settings that do nothing", async () => {
+    signedIn();
+    installChrome({ url: "https://blog.example.dev/post", title: "A post" });
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 });

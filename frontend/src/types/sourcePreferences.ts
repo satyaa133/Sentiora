@@ -32,7 +32,8 @@ export const AVAILABLE_SOURCES: SourceInfo[] = [
   {
     id: "webpages",
     name: "Web pages",
-    howToSave: "Open a page, click the Sentiora extension and choose Save now.",
+    howToSave:
+      "Articles, newsletters and public GitHub pages. Open one, click the Sentiora extension and choose Save now.",
     badge: "web",
   },
   {

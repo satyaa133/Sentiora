@@ -56,3 +56,29 @@ test("UI: profile persists and the password can be changed", async ({ page }) =>
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).not.toHaveURL(/\/login/);
 });
+
+test("UI: saving AI chats is off until turned on, and the choice is kept", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Full name").fill("E2E Chats");
+  await page.getByLabel("Email").fill(`e2e_chats_${Date.now()}@example.com`);
+  await page.getByLabel("Password", { exact: true }).fill("MemoryPassword123!");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/onboarding/);
+  for (let step = 0; step < 6 && !/\/dashboard/.test(page.url()); step += 1) {
+    await page.getByRole("button", { name: /^(Continue|Go to Home)/ }).first().click();
+    await page.waitForTimeout(300);
+  }
+
+  await page.goto("/sources");
+  const toggle = page.getByRole("switch", { name: /ChatGPT, Claude and Gemini/ });
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await page.reload();
+  await expect(toggle).toBeChecked();
+  await page.getByRole("heading", { name: "AI chats" }).scrollIntoViewIfNeeded();
+  await toggle.click();
+  await page.reload();
+  await expect(toggle).not.toBeChecked();
+});

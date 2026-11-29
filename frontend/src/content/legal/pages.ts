@@ -81,7 +81,7 @@ const PRIVACY: PublicPage = {
       heading: "The Chrome extension",
       blocks: [
         "The extension reads a page only when you open its window to check or save that page. Opening the window checks the page's address and whether it looks sensitive, in your browser. The page's content is sent to us only when you click Save now.",
-        "It refuses banking, payment, health, insurance, tax, government-ID and sign-in pages it recognises, pages with a visible password box, pages marked noindex, and any site you block. It can't recognise every sensitive page, so check before you save.",
+        "It refuses banking, payment, health, insurance, tax, government-ID and sign-in pages it recognises, pages with a visible password box, pages marked noindex, and any site you block. On GitHub it saves only pages GitHub marks as belonging to a public repository. It saves AI chats (ChatGPT, Claude, Gemini) only if you turn that on in Sources, and then only the conversation you have open. It can't recognise every sensitive page, so check before you save.",
         "It asks for access to all sites because you can save from any site. It also works on local PDF files if you turn that on in Chrome.",
         "Sentiora's use of information received from Chrome APIs follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including its Limited Use requirements.",
       ],

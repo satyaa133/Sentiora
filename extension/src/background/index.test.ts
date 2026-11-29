@@ -338,3 +338,61 @@ describe("auth token sync trust boundary", () => {
     expect(set).toHaveBeenCalled();
   });
 });
+
+describe("site rules at save time (W6)", () => {
+  function page(url: string) {
+    return {
+      type: "CAPTURE_WEBPAGE",
+      payload: {
+        source_type: "webpage",
+        url,
+        title: "Page",
+        content: "A conversation that is long enough to be worth saving in memory.",
+        is_force: true,
+      },
+    };
+  }
+  const posted = () => apiFetch.mock.calls.filter(([path]) => path === "/memory-items");
+
+  function preference(chatgpt: string) {
+    apiFetch.mockImplementation(async (path: string) =>
+      path === "/users/me/source-preferences"
+        ? { success: true, data: { sources: { chatgpt } } }
+        : { success: true, data: { id: "m1", status: "pending" } },
+    );
+  }
+
+  it("asks the account's own setting and ignores a stale yes in storage", async () => {
+    await loadWorker();
+    localStore = { sentiora_ai_chats: true };
+    preference("not_connected");
+    const result = await send(page("https://chatgpt.com/c/1"));
+    expect(result).toMatchObject({ success: false, error: expect.stringContaining("off") });
+    expect(posted()).toEqual([]);
+    expect(localStore.sentiora_ai_chats).toBe(false);
+  });
+
+  it("refuses a chat when the setting can't be read", async () => {
+    await loadWorker();
+    apiFetch.mockRejectedValue(new Error("offline"));
+    expect(await send(page("https://claude.ai/chat/1"))).toMatchObject({ success: false });
+    expect(posted()).toEqual([]);
+  });
+
+  it("saves a chat when the account turned chats on", async () => {
+    await loadWorker();
+    preference("active");
+    expect(await send(page("https://gemini.google.com/app/1"))).toMatchObject({ success: true });
+    expect(posted()).toHaveLength(1);
+  });
+
+  it("refuses GitHub pages that are never saved, and allows repository pages", async () => {
+    await loadWorker();
+    preference("not_connected");
+    for (const url of ["https://github.com/settings/tokens", "https://gist.github.com/a/b"]) {
+      expect(await send(page(url)), url).toMatchObject({ success: false });
+    }
+    expect(posted()).toEqual([]);
+    expect(await send(page("https://github.com/psf/requests"))).toMatchObject({ success: true });
+  });
+});

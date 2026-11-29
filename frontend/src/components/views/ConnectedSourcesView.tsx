@@ -12,9 +12,12 @@ import {
   IconMessage,
   IconUpload,
   SourceBadge,
+  Toggle,
   cx,
 } from "@shared/ui";
 import type { MemoryItem, SourceType } from "../../types/memory";
+import { useAuth } from "../../context/AuthContext";
+import { getApiErrorMessage } from "../../services/apiClient";
 import { createMemoryItem } from "../../services/memoryService";
 import { AVAILABLE_SOURCES, type SourceId } from "../../types/sourcePreferences";
 
@@ -58,6 +61,24 @@ export default function ConnectedSourcesView({
   onRefreshFeed,
   onAskAboutSource,
 }: ConnectedSourcesViewProps) {
+  const { user, updateSourcePreference } = useAuth();
+  // Stored as the "chatgpt" preference; off unless it is exactly "active" (D20).
+  const aiChatsOn = user?.source_preferences?.chatgpt === "active";
+  const [aiChatsBusy, setAiChatsBusy] = useState(false);
+  const [aiChatsError, setAiChatsError] = useState<string | null>(null);
+
+  async function setAiChats(on: boolean) {
+    setAiChatsBusy(true);
+    setAiChatsError(null);
+    try {
+      await updateSourcePreference("chatgpt", on ? "active" : "not_connected");
+    } catch (err) {
+      setAiChatsError(getApiErrorMessage(err, "Could not change this setting. Please try again."));
+    } finally {
+      setAiChatsBusy(false);
+    }
+  }
+
   const [dragOver, setDragOver] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
@@ -208,6 +229,26 @@ export default function ConnectedSourcesView({
             );
           })}
         </ul>
+      </Card>
+
+      <Card as="section" aria-labelledby="ai-chats-heading" padding="lg">
+        <h2 id="ai-chats-heading" className="text-[20px] font-semibold text-fg">
+          AI chats
+        </h2>
+        <p className="mt-1 text-[15px] text-muted">
+          Off unless you turn it on. Chats can hold private things, so check one before you save
+          it. Echo saves only the conversation you have open, only when you click Save now.
+        </p>
+        <Toggle
+          className="mt-3"
+          label="Let me save ChatGPT, Claude and Gemini chats"
+          checked={aiChatsOn}
+          disabled={aiChatsBusy}
+          onChange={(on) => void setAiChats(on)}
+        />
+        <p role={aiChatsError ? "alert" : "status"} className="min-h-[24px] text-[15px] text-link">
+          {aiChatsError}
+        </p>
       </Card>
 
       <Card as="section" aria-labelledby="upload-heading" padding="lg">

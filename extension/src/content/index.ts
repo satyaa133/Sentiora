@@ -1,9 +1,13 @@
-import { getPageSensitivityReason, isCurrentPageSensitive } from "./sensitiveGuard";
+import { getPageSensitivityReason, type SensitivityReason } from "./sensitiveGuard";
 import { isYoutubeHost, isYoutubeVideoPage, captureYoutube, parseYoutubeVideoUrl } from "./youtubeCapture";
 import { isPdfDocument, capturePdf } from "./pdfCapture";
 import { captureWebpageTimed } from "./webpageCapture";
+import { captureAiChat } from "./aiChatCapture";
+import { captureGitHub } from "./githubCapture";
+import { isPaywalledPreview } from "./paywall";
+import { aiChatName, isGitHubUrl } from "../shared/siteRules";
 import { isTrustedAppUrl } from "../shared/appUrl";
-import { getUserBlockedDomains } from "../services/storage";
+import { getAiChatsAllowed, getUserBlockedDomains } from "../services/storage";
 import type { CapturePayload, ExtensionMessage, CaptureErrorCode } from "../shared/types";
 
 export type CapturePipelineResult =
@@ -13,7 +17,12 @@ export type CapturePipelineResult =
 
 export type ExtractCaptureResult =
   | { status: "ok"; payload: CapturePayload; extractionMs?: number }
-  | { status: "skipped"; reason: "sensitive" | "insufficient_content" | "no_payload" }
+  | {
+      status: "skipped";
+      reason: "sensitive" | "insufficient_content" | "no_payload" | "paywalled";
+      /** Which check refused it, for a "sensitive" skip. */
+      detail?: SensitivityReason;
+    }
   | { status: "failed"; error: string; errorCode?: CaptureErrorCode };
 
 declare global {
@@ -26,9 +35,10 @@ export async function extractCapturePayload(manualCapture = false): Promise<Extr
   const started = performance.now();
   const userDomains = await getUserBlockedDomains();
 
-  if (isCurrentPageSensitive(userDomains)) {
+  const sensitivity = getPageSensitivityReason(userDomains, await getAiChatsAllowed());
+  if (sensitivity) {
     console.info("[Sentiora] Page capture skipped: page flagged as sensitive or blocked.");
-    return { status: "skipped", reason: "sensitive" };
+    return { status: "skipped", reason: "sensitive", detail: sensitivity };
   }
 
   if (isYoutubeVideoPage()) {
@@ -56,6 +66,13 @@ export async function extractCapturePayload(manualCapture = false): Promise<Extr
   }
 
   try {
+    const url = window.location.href;
+    if (aiChatName(url) || isGitHubUrl(url)) {
+      const payload = aiChatName(url) ? captureAiChat() : captureGitHub();
+      if (!payload) return { status: "skipped", reason: "insufficient_content" };
+      return { status: "ok", payload, extractionMs: Math.round(performance.now() - started) };
+    }
+    if (isPaywalledPreview()) return { status: "skipped", reason: "paywalled" };
     const extracted = captureWebpageTimed();
     if (!extracted) {
       return { status: "skipped", reason: "insufficient_content" };
@@ -150,6 +167,7 @@ function initContentScript(): void {
               success: false,
               skipped: true,
               reason: result.reason,
+              detail: result.detail,
             });
             return;
           }
@@ -179,8 +197,10 @@ function initContentScript(): void {
 
     // Read-only check for the popup's page status; nothing is extracted or sent.
     if (message?.type === "GET_SENSITIVITY") {
-      getUserBlockedDomains()
-        .then((userDomains) => sendResponse({ reason: getPageSensitivityReason(userDomains) }))
+      Promise.all([getUserBlockedDomains(), getAiChatsAllowed()])
+        .then(([userDomains, aiChats]) =>
+          sendResponse({ reason: getPageSensitivityReason(userDomains, aiChats) }),
+        )
         .catch(() => sendResponse({ reason: null }));
       return true;
     }
