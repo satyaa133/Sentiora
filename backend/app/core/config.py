@@ -75,6 +75,12 @@ class Settings(BaseSettings):
     # MUST be overridden via JWT_SECRET_KEY env var in staging/production.
     jwt_secret_key: str = DEFAULT_JWT_SECRET_KEY
     jwt_algorithm: str = "HS256"
+    # Where links in emails point: the web app's public address.
+    app_base_url: str = "http://localhost:5173"
+    # Account emails (password reset) through Resend; none are sent unless both
+    # are set. EMAIL_FROM is a sender Resend allows: "Sentiora <no-reply@...>".
+    resend_api_key: str | None = None
+    email_from: str | None = None
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 30
     llm_provider: str = "openai"
@@ -276,6 +282,10 @@ class Settings(BaseSettings):
         return self
 
     @property
+    def email_enabled(self) -> bool:
+        return bool((self.resend_api_key or "").strip() and (self.email_from or "").strip())
+
+    @property
     def model_cache_path(self) -> Path:
         path = Path(self.model_cache_dir)
         return path if path.is_absolute() else BACKEND_DIR / path
@@ -307,6 +317,13 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "CORS_ORIGINS must list explicit origins (no '*') when "
                     "app_environment is not 'development'"
+                )
+        if self.app_environment.strip().lower() == "production" and self.email_enabled:
+            base = self.app_base_url.strip().lower()
+            if not base.startswith("https://") or "localhost" in base:
+                raise ValueError(
+                    "APP_BASE_URL must be the public https:// address of the web app "
+                    "when emails are on in production"
                 )
         return self
 

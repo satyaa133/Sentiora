@@ -30,6 +30,7 @@ from app.services.ingest.transcript_normalizer import (
     clean_transcript_text,
 )
 from app.services.usage import usage_for
+from app.services.memory_erasure import lock_live
 from app.workers.queue import create_queues
 from app.services.enrichment_service import enqueue_enrichment
 
@@ -273,6 +274,10 @@ def process_capture(memory_item_id_str: str) -> None:
                     existing.id,
                     len(originals),
                 )
+                if not lock_live(db, item_id):
+                    db.rollback()
+                    logger.info("memory_id=%s stage=skip reason=deleted", memory_item_id_str)
+                    return
                 item.status = ItemStatus.ready
                 item.processing_error = None
                 item.content = existing.content
@@ -316,6 +321,11 @@ def process_capture(memory_item_id_str: str) -> None:
 
         logger.info("memory_id=%s stage=normalize source_type=%s", memory_item_id_str, item.source_type)
         drafts = prepare_chunks(item)
+        # Deleted while this job was working: write nothing back.
+        if not lock_live(db, item_id):
+            db.rollback()
+            logger.info("memory_id=%s stage=skip reason=deleted", memory_item_id_str)
+            return
         chunks = build_chunk_rows(item, drafts)
         ChunkRepository(db).replace_for_memory(item.id, item.user_id, chunks)
         try:

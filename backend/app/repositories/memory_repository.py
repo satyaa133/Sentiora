@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import date, datetime, UTC
+from datetime import date, datetime
 from typing import Any, cast
 from uuid import UUID
 
@@ -157,6 +157,15 @@ class MemoryRepository:
             )
         ).scalar_one_or_none()
 
-    def soft_delete(self, item: MemoryItem) -> None:
-        item.deleted_at = datetime.now(UTC)
-        self.db.commit()
+    def get_locked(self, item_id: UUID, user_id: UUID) -> MemoryItem | None:
+        """The user's live save with its row locked until commit."""
+        return self.db.execute(
+            select(MemoryItem)
+            .where(
+                MemoryItem.id == item_id,
+                MemoryItem.user_id == user_id,
+                MemoryItem.deleted_at.is_(None),
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).scalar_one_or_none()

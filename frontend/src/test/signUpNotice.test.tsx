@@ -40,4 +40,14 @@ describe("sign-up privacy notice (D10)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() => expect(register).toHaveBeenCalledWith("ada@gmail.com", "Analytical1Engine", "Ada Lovelace"));
   });
+
+  it("links the real terms and privacy policy", () => {
+    render(
+      <MemoryRouter>
+        <SignUp />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Terms of service" })).toHaveAttribute("href", "/terms");
+    expect(screen.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/privacy-policy");
+  });
 });

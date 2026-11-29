@@ -1,4 +1,7 @@
-import { Echo, Logo } from "@shared/ui";
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
+
+import { Echo } from "@shared/ui";
 
 import AddToChromeButton from "../components/landing/AddToChromeButton";
 import AskBand from "../components/landing/AskBand";
@@ -7,9 +10,9 @@ import ExtensionClip from "../components/landing/ExtensionClip";
 import Faq from "../components/landing/Faq";
 import Hero from "../components/landing/Hero";
 import LandingNav from "../components/landing/LandingNav";
-import { FOOTER_LINKS } from "../components/landing/links";
 import PrivacySection from "../components/landing/PrivacySection";
 import ScrollStory from "../components/landing/ScrollStory";
+import PublicFooter from "../components/public/PublicFooter";
 
 const SAVES_FROM = [
   "Web articles",
@@ -21,6 +24,13 @@ const SAVES_FROM = [
 
 /** Landing page in the final order of DESIGN.md §9.7. */
 export default function LandingPage() {
+  const { hash } = useLocation();
+
+  // "/#faq" from another page: the section only exists once this page renders.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.();
+  }, [hash]);
+
   return (
     <div className="min-h-screen overflow-x-clip bg-bg text-fg">
       <a
@@ -70,27 +80,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <Logo size={18} />
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
-            {FOOTER_LINKS.map((link) => (
-              <li key={link.label}>
-                {link.href ? (
-                  <a
-                    href={link.href}
-                    className="inline-flex min-h-touch items-center text-muted hover:text-fg hover:underline"
-                  >
-                    {link.label}
-                  </a>
-                ) : (
-                  <span className="inline-flex min-h-touch items-center text-muted">{link.label}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

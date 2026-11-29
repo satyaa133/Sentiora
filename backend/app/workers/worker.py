@@ -14,7 +14,7 @@ from rq.timeouts import TimerDeathPenalty
 
 from app.core.error_tracking import init_error_tracking
 from app.core.logging import configure_logging, request_id_var
-from app.workers.queue import create_queues, create_redis_connection
+from app.workers.queue import create_queues, create_redis_connection, email_queue
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +49,8 @@ _queue_names: tuple[str, ...] = ("capture", "enrich")
 def _build_worker() -> Worker:
     connection = create_redis_connection()
     queues = create_queues(connection, _queue_names)
+    if "capture" in _queue_names:
+        queues.insert(0, email_queue(connection))
     # RQ's default Worker uses os.fork() and SIGALRM, which Windows does not support.
     if os.name == "nt":
         worker: Worker = SentioraSimpleWorker(queues, connection=connection)

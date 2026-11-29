@@ -194,15 +194,14 @@ export default function SignUp() {
               className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-accent"
             />
             <span>
-              {/* TODO: link the real Terms of Service and Privacy Policy pages. */}I
-              agree to the privacy notice above, the{" "}
-              <a href="#" className="text-link underline">
-                Terms of Service
-              </a>{" "}
-              and{" "}
-              <a href="#" className="text-link underline">
-                Privacy Policy
-              </a>
+              I agree to the privacy notice above, the{" "}
+              <Link to="/terms" target="_blank" className="text-link underline">
+                Terms of service
+              </Link>{" "}
+              and the{" "}
+              <Link to="/privacy-policy" target="_blank" className="text-link underline">
+                Privacy policy
+              </Link>
               .
             </span>
           </label>

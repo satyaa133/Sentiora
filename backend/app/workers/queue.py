@@ -11,6 +11,8 @@ CAPTURE_QUEUE_NAME = "sentiora.capture"
 # AI enrichment of saves that matter (summary, key points, questions); slower
 # and rate-limited by the AI provider, so it never holds up captures.
 ENRICH_QUEUE_NAME = "sentiora.enrich"
+# Account emails (password reset): few, small and wanted at once, so they go first.
+EMAIL_QUEUE_NAME = "sentiora.email"
 # Queue used before S5; workers still drain it so no queued capture is lost.
 LEGACY_QUEUE_NAME = "sentiora.default"
 
@@ -18,7 +20,12 @@ QUEUE_NAMES = {
     "capture": CAPTURE_QUEUE_NAME,
     "enrich": ENRICH_QUEUE_NAME,
 }
-ALL_QUEUE_NAMES = (CAPTURE_QUEUE_NAME, ENRICH_QUEUE_NAME, LEGACY_QUEUE_NAME)
+ALL_QUEUE_NAMES = (
+    EMAIL_QUEUE_NAME,
+    CAPTURE_QUEUE_NAME,
+    ENRICH_QUEUE_NAME,
+    LEGACY_QUEUE_NAME,
+)
 
 
 def create_redis_connection() -> Redis:
@@ -31,6 +38,10 @@ def create_redis_connection() -> Redis:
 
 def capture_queue(connection: Redis | None = None) -> Queue:
     return Queue(CAPTURE_QUEUE_NAME, connection=connection or create_redis_connection())
+
+
+def email_queue(connection: Redis | None = None) -> Queue:
+    return Queue(EMAIL_QUEUE_NAME, connection=connection or create_redis_connection())
 
 
 def enrich_queue(connection: Redis | None = None) -> Queue:

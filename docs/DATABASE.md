@@ -5,8 +5,8 @@ PostgreSQL 16 with the `pgvector` extension (image
 SQLAlchemy models in `backend/app/models/` and changed only through Alembic
 migrations in `backend/alembic/versions/`.
 
-This file describes the schema at migration head **`010_privacy_consent`**
-(checked against a live database on 2026-11-20). It replaces
+This file describes the schema at migration head **`011_password_reset`**
+(checked against a live database on 2026-11-20; `011` added 2026-11-29). It replaces
 `06_Database_Schema_Design_v1.2.pdf` (archived), which designed many tables
 that were never built. Planned changes are in `REBUILD_PLAN.md` section 7.
 
@@ -20,6 +20,7 @@ users ─┬─< sessions ─<┐
        ├── user_profiles (1:1)
        ├─< memory_items ─< memory_chunks
        ├─<──────────────────┘ (memory_chunks.user_id)
+       ├─< password_reset_tokens
        ├─< llm_usage
        └─< answer_feedback
 ```
@@ -35,6 +36,7 @@ Eight tables (plus `alembic_version`):
 | `users` | Accounts and credentials |
 | `sessions` | Signed-in devices |
 | `refresh_tokens` | Hashed refresh tokens (rotation and revocation) |
+| `password_reset_tokens` | Hashed single-use password reset links |
 | `user_profiles` | Display settings, onboarding, capture source preferences |
 | `memory_items` | One row per save (page, PDF, YouTube video) |
 | `memory_chunks` | The searchable pieces of each save, with vectors and full-text |
@@ -150,7 +152,7 @@ worker (`backend/app/workers/jobs/process_capture.py`).
 | `captured_at` | timestamptz | no | `now()`; when the user saw it |
 | `received_at` | timestamptz | no | `now()`; when the API received it |
 | `created_at`, `updated_at` | timestamptz | no | `now()` |
-| `deleted_at` | timestamptz | yes | soft delete; excluded from search |
+| `deleted_at` | timestamptz | yes | set when the user deletes the save: its content is erased (url and title become empty, the rest null) and this row stays for the answer cache (D23) |
 | `title_tsv` | tsvector | — | generated: `to_tsvector('english', coalesce(title, ''))` |
 
 Indexes: `user_id`; `status`; `source_type`; `captured_at`; `deleted_at`;
@@ -247,6 +249,19 @@ Indexes: `(user_id, created_at)`; `created_at`.
 
 Indexes: `(user_id, created_at)`.
 
+### `password_reset_tokens`
+
+| Column | Type | Null | Default / notes |
+| ------ | ---- | ---- | --------------- |
+| `id` | uuid | no | PK |
+| `user_id` | uuid | no | FK `users`, cascade; indexed |
+| `token_hash` | varchar(64) | no | SHA-256 of the emailed token; unique |
+| `expires_at` | timestamptz | no | 30 minutes after creation |
+| `used_at` | timestamptz | yes | set when the link is used |
+| `created_at` | timestamptz | no | `now()` |
+
+A new request deletes the user's earlier rows, so each user has at most one.
+
 ---
 
 ## Migrations
@@ -265,7 +280,8 @@ Applied in this order (`down_revision` chain):
 | `007_usage_and_feedback` | `007_usage_and_feedback.py` | `llm_usage`, `answer_feedback` |
 | `008_local_embeddings` | `008_local_embeddings.py` | `memory_chunks.embedding_local vector(768)` + HNSW cosine index |
 | `009_enrichment` | `009_enrichment.py` | `memory_items` enrichment columns, `memory_chunks.context`, `memory_questions` |
-| `010_privacy_consent` | `010_privacy_consent.py` | `users.privacy_consent_version`, `users.privacy_consented_at` (**head**) |
+| `010_privacy_consent` | `010_privacy_consent.py` | `users.privacy_consent_version`, `users.privacy_consented_at` |
+| `011_password_reset` | `011_password_reset.py` | `password_reset_tokens` (**head**) |
 
 Commands (from the repo root):
 

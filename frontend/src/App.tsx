@@ -6,7 +6,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import OnboardingRoute from "./components/OnboardingRoute";
 import { AuthProvider } from "./context/AuthContext";
 import LandingPage from "./pages/LandingPage";
-import { DASHBOARD_PATHS } from "./routes";
+import { DASHBOARD_PATHS, INFO_PATHS } from "./routes";
 
 // The landing page ships in the first bundle (it holds the LCP); every other
 // page loads on demand so landing visitors don't download the app (DESIGN.md §11).
@@ -15,6 +15,8 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const Login = lazy(() => import("./pages/Login"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
+const PublicInfoPage = lazy(() => import("./pages/PublicInfoPage"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const SignUp = lazy(() => import("./pages/SignUp"));
 
 // UI kit gallery, development builds only (tree-shaken from production).
@@ -33,6 +35,10 @@ export default function App() {
               <Route path="login" element={<Login />} />
               <Route path="signup" element={<SignUp />} />
               <Route path="forgot-password" element={<ForgotPassword />} />
+              <Route path="reset-password" element={<ResetPassword />} />
+              {INFO_PATHS.map((path) => (
+                <Route key={path} path={path} element={<PublicInfoPage path={`/${path}`} />} />
+              ))}
               <Route
                 path="onboarding"
                 element={

@@ -238,7 +238,17 @@ export default function PopupAuth({ onAuthChange }: PopupAuthProps) {
                 aria-describedby="popup-notice"
                 className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-accent"
               />
-              <span>I agree to the privacy notice above.</span>
+              <span>
+                I agree to the privacy notice above, the{" "}
+                <a href={appPageUrl("/terms")} target="_blank" rel="noopener noreferrer" className="text-link underline">
+                  Terms of service
+                </a>{" "}
+                and the{" "}
+                <a href={appPageUrl("/privacy-policy")} target="_blank" rel="noopener noreferrer" className="text-link underline">
+                  Privacy policy
+                </a>
+                .
+              </span>
             </label>
           </div>
         )}

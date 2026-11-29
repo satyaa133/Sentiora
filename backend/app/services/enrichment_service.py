@@ -298,6 +298,14 @@ class EnrichmentService:
                 # Questions without vectors are kept; the model's chunk is used.
                 logger.warning("Embedding enrichment questions failed", exc_info=True)
 
+        # The save may have been deleted during the AI call: write nothing back.
+        from app.services.memory_erasure import lock_live
+
+        item_id = item.id
+        if not lock_live(self.db, item_id):
+            self.db.rollback()
+            logger.info("memory_id=%s stage=enrich skip reason=deleted", item_id)
+            return
         self.db.execute(delete(MemoryQuestion).where(MemoryQuestion.memory_id == item.id))
         for (question, _), chunk_index, question_vector in zip(
             result.questions, answering, question_vectors, strict=True

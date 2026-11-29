@@ -40,6 +40,9 @@ for _key in (
     "GROQ_API_KEY",
     "OPENROUTER_API_KEY",
     "OPENROUTER_API_KEY_2",
+    # A developer's real email key must never send from tests.
+    "RESEND_API_KEY",
+    "EMAIL_FROM",
 ):
     os.environ[_key] = ""
 
@@ -81,6 +84,18 @@ def disable_rq_enqueue(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("app.workers.jobs.process_capture.create_queues", _unavailable)
     # Enrichment jobs (S5) never go to a live queue either.
     monkeypatch.setattr("app.services.enrichment_service.enrich_queue", _unavailable)
+    # Account emails (W3) neither.
+    monkeypatch.setattr("app.services.account_email_service.email_queue", _unavailable)
+
+
+@pytest.fixture(autouse=True)
+def disable_live_email(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test can send a real email, whatever is configured."""
+
+    def _blocked(*_: object, **__: object) -> None:
+        raise AssertionError("a test tried to call the email provider")
+
+    monkeypatch.setattr("app.services.email_service.httpx.post", _blocked)
 
 
 @pytest.fixture(autouse=True)

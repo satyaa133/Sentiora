@@ -1,15 +1,18 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session as DBSession
 
 from app.api.deps import get_current_user, get_db
 from app.core.rate_limit import (
+    limit_forgot_password,
     limit_login,
     limit_password_check,
     limit_refresh,
     limit_register,
+    limit_reset_password,
 )
+from app.core.config import get_settings
 from app.models.user import User
 from app.services.privacy_service import consent_fields
 from app.schemas.auth import (
@@ -23,7 +26,9 @@ from app.schemas.auth import (
     ResetPasswordRequest,
 )
 from app.schemas.envelope import APIResponse, response_meta
+from app.services.account_email_service import queue_account_email
 from app.services.auth_service import AuthService
+from app.services.password_reset_service import PasswordResetService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -129,15 +134,30 @@ def get_current_user_me(
 @router.post(
     "/forgot-password",
     status_code=status.HTTP_202_ACCEPTED,
-    summary="Request a password reset link (always returns success for security)",
+    summary="Request a password reset link (same answer for every address)",
+    responses={
+        429: {"description": "RATE_LIMITED: 3 an hour per address, 10 per IP"},
+        503: {"description": "EMAIL_UNAVAILABLE: this server has no email provider"},
+    },
 )
 def forgot_password(
     req: ForgotPasswordRequest,
     request: Request,
+    background: BackgroundTasks,
     db: Annotated[DBSession, Depends(get_db)],
 ) -> dict:
-    # Always return success to prevent user enumeration (API Spec §10.5)
-    # TODO: Integrate email sending in a future phase
+    limit_forgot_password(request, req.email)
+    if not get_settings().email_enabled:
+        # About the server, not the address: it reveals nothing about accounts.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "EMAIL_UNAVAILABLE",
+                "message": "Password reset by email isn't available right now.",
+            },
+        )
+    user_id = PasswordResetService(db).account_for(req.email)
+    queue_account_email("password_reset", user_id, background)
     return {
         "success": True,
         "data": {
@@ -150,22 +170,23 @@ def forgot_password(
 @router.post(
     "/reset-password",
     status_code=status.HTTP_200_OK,
-    summary="Reset user password using a reset token",
+    summary="Set a new password with a reset token (signs out every session)",
+    responses={400: {"description": "AUTH_RESET_TOKEN_INVALID: unknown, used or expired"}},
 )
 def reset_password(
     req: ResetPasswordRequest,
     request: Request,
+    background: BackgroundTasks,
     db: Annotated[DBSession, Depends(get_db)],
 ) -> dict:
-    # Reset token email flow is out of scope for Phase 1 MVP
-    # Endpoint is defined per API Spec §10.6; returns placeholder
-    raise HTTPException(
-        status_code=status.HTTP_400_BAD_REQUEST,
-        detail={
-            "code": "AUTH_RESET_TOKEN_INVALID",
-            "message": "Password reset via token is not yet implemented.",
-        },
-    )
+    limit_reset_password(request)
+    user_id = PasswordResetService(db).reset(req.reset_token, req.new_password)
+    queue_account_email("password_changed", user_id, background)
+    return {
+        "success": True,
+        "data": {"message": "Your password was changed. Sign in with the new one."},
+        "meta": response_meta(request).model_dump(),
+    }
 
 
 @router.put(
