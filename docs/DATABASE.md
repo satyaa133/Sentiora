@@ -152,7 +152,7 @@ worker (`backend/app/workers/jobs/process_capture.py`).
 | `captured_at` | timestamptz | no | `now()`; when the user saw it |
 | `received_at` | timestamptz | no | `now()`; when the API received it |
 | `created_at`, `updated_at` | timestamptz | no | `now()` |
-| `deleted_at` | timestamptz | yes | soft delete; excluded from search |
+| `deleted_at` | timestamptz | yes | set when the user deletes the save: its content is erased (url and title become empty, the rest null) and this row stays for the answer cache (D23) |
 | `title_tsv` | tsvector | — | generated: `to_tsvector('english', coalesce(title, ''))` |
 
 Indexes: `user_id`; `status`; `source_type`; `captured_at`; `deleted_at`;

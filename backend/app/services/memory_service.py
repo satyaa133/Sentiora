@@ -19,8 +19,8 @@ from app.services.privacy_service import CONSENT_REQUIRED_DETAIL
 from app.services.enrichment_service import (
     EnrichmentService,
     RequestResult,
-    forget_enrichment,
 )
+from app.services.memory_erasure import erase_item, lock_live
 from app.workers.queue import create_queues
 
 logger = logging.getLogger(__name__)
@@ -181,6 +181,9 @@ class MemoryService:
     def rename_item(self, item_id: UUID, user_id: UUID, title: str) -> MemoryItemResponse:
         """New title for one of the user's saves (searchable at once: title_tsv)."""
         item = self._owned(item_id, user_id)
+        if not lock_live(self.db, item.id):
+            self.db.rollback()
+            self._owned(item_id, user_id)  # gone now: 404
         item.title = title
         self.db.commit()
         self.db.refresh(item)
@@ -221,7 +224,7 @@ class MemoryService:
         return MemoryItemResponse.model_validate(item)
 
     def delete_item(self, item_id: UUID, user_id: UUID) -> None:
-        item = self.repo.get_by_id(item_id, user_id)
+        item = self.repo.get_locked(item_id, user_id)
         if not item:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -230,6 +233,5 @@ class MemoryService:
                     "message": "Memory item not found or you do not have access.",
                 },
             )
-        forget_enrichment(self.db, item)
-        self.chunk_repo.delete_for_memory(item.id, user_id)
-        self.repo.soft_delete(item)
+        erase_item(self.db, item)
+        self.db.commit()
