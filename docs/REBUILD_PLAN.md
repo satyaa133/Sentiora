@@ -148,6 +148,7 @@ Locked unless this file is changed:
 | D23 | **Deleting a save erases it (2026-11-29, owner; was O3).** Text, title, address, author, images, summary, chunks and questions are erased in one transaction; a content-free row stays for the answer cache. Background jobs lock the row before writing, so a job can't write a deleted save back. Saves deleted before this keep their content until `scripts.erase_deleted_saves --apply` is run. |
 | D24 | **Site rules (W6).** GitHub: only repository pages whose own markers say that exact repository is public (README, files, wiki, releases, one issue, pull request or discussion); if unsure, refuse. AI chats (ChatGPT, Claude, Gemini): refused unless the account's `chatgpt` source preference is `active`, checked again by the background worker at save time; only the open conversation is read, never the whole page. Substack and Medium: a visible paywall is refused. The popup's fallback that saved a page's title and address without the page checks is removed. |
 | D25 | **Browser error reports (W7).** Sentry in the web app, the popup and the background worker, never the content script; off without `VITE_SENTRY_DSN`. Each report is rebuilt from an allow-list (`shared/src/errors/report.ts`): error type and place in our own code; messages, addresses, requests and user data are never sent. |
+| D26 | **Email verification (W8, owner 2026-11-29).** Existing accounts are not marked verified: nobody proved those emails, and W9 links Google sign-ins to verified accounts. A new column `users.email_verification_required` (false for existing accounts, set at sign-up while `REQUIRE_EMAIL_VERIFICATION` is on) decides who must verify. No tokens are issued before verification. Resetting a password from the emailed link also proves the email. Stays off until the sending domain is verified. |
 | D10 | **Privacy notice at sign-up.** New users see the notice below and must accept it to create an account; the accepted version and time are stored. When the notice changes, signed-in users accept the new version before using AI features. The same text goes in the privacy policy (S10). |
 
 **Approved privacy notice (D10), version `2026-11-20`:**
@@ -625,7 +626,7 @@ email provider; W4 needs business details, O2 and a lawyer.
 
 - [ ] Rebuilt from the archived branch (and `fix/s8-otp-consent-test`): no codes in
       logs, HMAC in Redis, 10 minutes, 5 tries, 60 s resend wait, rate limits, existing
-      accounts marked verified, deletion clears `otp:*`. Production refuses to start
+      accounts not asked to verify (D26), deletion clears `otp*` keys. Production refuses to start
       with verification on and no email provider.
 - [ ] Email-domain allowlist replaced by a disposable-domain block.
 
@@ -703,7 +704,7 @@ updated in the same PR.
 | S7 | `users`: `privacy_consent_version` (text, nullable), `privacy_consented_at` (timestamptz, nullable) |
 | W3 | New `password_reset_tokens`: `id`, `user_id` (FK, cascade, indexed), `token_hash` (unique), `expires_at`, `used_at` (nullable), `created_at` |
 | W5 | New `plan_waitlist`: `id`, `user_id` (FK, cascade, unique), `plan` (`student` \| `plus` \| `pro`), `interval` (`monthly` \| `yearly`), `created_at`, `updated_at` |
-| W8 | Data only: accounts created before it get `users.is_email_verified = true` |
+| W8 | `users.email_verification_required` boolean, not null, default false (D26) |
 | W9 | New `user_identities`: `id`, `user_id` (FK, cascade, indexed), `provider`, `subject` (unique with `provider`), `created_at` |
 | S10 | Drop `memory_chunks.embedding vector(1536)` and its index |
 | L1 | `plans`, `subscriptions`, `payments`, `student_verifications` (designed in L1) |
@@ -733,7 +734,10 @@ responses keep the envelope.
 | W3 | `POST /api/v1/auth/forgot-password` | Now sends a reset email. Same 202 for every address; 429 `RATE_LIMITED`; 503 `EMAIL_UNAVAILABLE` when the server has no email provider. |
 | W3 | `POST /api/v1/auth/reset-password` | Now works. 200; 400 `AUTH_RESET_TOKEN_INVALID` when unknown, used or expired. |
 | W5 | `POST /api/v1/plans/waitlist` | New. Body: `plan`, `interval`. 200; joining again updates the choice. |
-| W8 | `POST /api/v1/auth/verify-email`, `POST /api/v1/auth/resend-verification` | New. Fields and error codes set in W8's own plan commit. |
+| W8 | `POST /api/v1/auth/register` | Response adds `verification_required` (bool). Sends a code when true. |
+| W8 | `POST /api/v1/auth/login` | New error `AUTH_EMAIL_NOT_VERIFIED` (403), only after the right password, for an account that must verify. |
+| W8 | `POST /api/v1/auth/verify-email` | New. Body: `email`, `code` (6 digits). 200; 400 `AUTH_CODE_INVALID` (wrong, expired, used up or unknown alike); 429; 503 `EMAIL_UNAVAILABLE` without Redis. |
+| W8 | `POST /api/v1/auth/resend-verification` | New. Body: `email`. Same 202 for every address; 429 (one a minute and 5 an hour per address, 10 an hour per IP); 503 `EMAIL_UNAVAILABLE`. |
 | W9 | `POST /api/v1/auth/google` | New. Body: `credential`, `nonce`, `privacy_consent_version?`. Returns the sign-in tokens. |
 
 ---
