@@ -5,8 +5,8 @@ PostgreSQL 16 with the `pgvector` extension (image
 SQLAlchemy models in `backend/app/models/` and changed only through Alembic
 migrations in `backend/alembic/versions/`.
 
-This file describes the schema at migration head **`011_password_reset`**
-(checked against a live database on 2026-11-20; `011` added 2026-11-29). It replaces
+This file describes the schema at migration head **`012_plan_waitlist`**
+(checked against a live database on 2026-11-20; `011` and `012` added 2026-11-29). It replaces
 `06_Database_Schema_Design_v1.2.pdf` (archived), which designed many tables
 that were never built. Planned changes are in `REBUILD_PLAN.md` section 7.
 
@@ -21,6 +21,7 @@ users ─┬─< sessions ─<┐
        ├─< memory_items ─< memory_chunks
        ├─<──────────────────┘ (memory_chunks.user_id)
        ├─< password_reset_tokens
+       ├── plan_waitlist (1:1)
        ├─< llm_usage
        └─< answer_feedback
 ```
@@ -29,7 +30,7 @@ Every user-owned table references `users(id) ON DELETE CASCADE`, so deleting a
 user row deletes all their data. `memory_chunks` also cascades from
 `memory_items`.
 
-Eight tables (plus `alembic_version`):
+Eleven tables (plus `alembic_version`):
 
 | Table | Holds |
 | ----- | ----- |
@@ -37,6 +38,7 @@ Eight tables (plus `alembic_version`):
 | `sessions` | Signed-in devices |
 | `refresh_tokens` | Hashed refresh tokens (rotation and revocation) |
 | `password_reset_tokens` | Hashed single-use password reset links |
+| `plan_waitlist` | The paid plan a user would like (one row per user) |
 | `user_profiles` | Display settings, onboarding, capture source preferences |
 | `memory_items` | One row per save (page, PDF, YouTube video) |
 | `memory_chunks` | The searchable pieces of each save, with vectors and full-text |
@@ -262,6 +264,16 @@ Indexes: `(user_id, created_at)`.
 
 A new request deletes the user's earlier rows, so each user has at most one.
 
+### `plan_waitlist`
+
+| Column | Type | Null | Default / notes |
+| ------ | ---- | ---- | --------------- |
+| `id` | uuid | no | PK |
+| `user_id` | uuid | no | FK `users`, cascade; unique |
+| `plan` | varchar(16) | no | `student`, `plus` or `pro` (check constraint) |
+| `interval` | varchar(16) | no | `monthly` or `yearly` (check constraint) |
+| `created_at`, `updated_at` | timestamptz | no | `now()` |
+
 ---
 
 ## Migrations
@@ -281,7 +293,8 @@ Applied in this order (`down_revision` chain):
 | `008_local_embeddings` | `008_local_embeddings.py` | `memory_chunks.embedding_local vector(768)` + HNSW cosine index |
 | `009_enrichment` | `009_enrichment.py` | `memory_items` enrichment columns, `memory_chunks.context`, `memory_questions` |
 | `010_privacy_consent` | `010_privacy_consent.py` | `users.privacy_consent_version`, `users.privacy_consented_at` |
-| `011_password_reset` | `011_password_reset.py` | `password_reset_tokens` (**head**) |
+| `011_password_reset` | `011_password_reset.py` | `password_reset_tokens` |
+| `012_plan_waitlist` | `012_plan_waitlist.py` | `plan_waitlist` (**head**) |
 
 Commands (from the repo root):
 

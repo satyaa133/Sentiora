@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { IconArrowRight, buttonClasses } from "@shared/ui";
+import { buttonClasses } from "@shared/ui";
 
 import AddToChromeButton from "./AddToChromeButton";
 import FloatingCards from "./demo/FloatingCards";
@@ -35,10 +35,7 @@ export default function Hero() {
           </p>
           {/* Roaming Echo may cross the hero buttons but never sits on them. */}
           <div className="mt-8 flex flex-wrap gap-3" data-echo-avoid="">
-            <AddToChromeButton size="lg" className="w-full sm:w-auto">
-              Add to Chrome
-              <IconArrowRight size={18} />
-            </AddToChromeButton>
+            <AddToChromeButton size="lg" arrow className="w-full sm:w-auto" />
             <a href="#how-it-works" className={buttonClasses("secondary", "lg") + " w-full sm:w-auto"}>
               See how it works
             </a>

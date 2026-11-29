@@ -76,9 +76,28 @@ export async function setUserBlockedDomains(domains: string[]): Promise<void> {
   await chrome.storage.local.set({ [USER_BLOCKED_DOMAINS_KEY]: domains });
 }
 
+// ── AI chats ──
+// The account's opt-in for saving AI chats, as last read from the API. Off unless
+// it is exactly true, and forgotten on sign-out.
+
+const AI_CHATS_KEY = "sentiora_ai_chats";
+
+export async function getAiChatsAllowed(): Promise<boolean> {
+  try {
+    const result = await chrome.storage.local.get(AI_CHATS_KEY);
+    return result[AI_CHATS_KEY] === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function setAiChatsAllowed(allowed: boolean): Promise<void> {
+  await chrome.storage.local.set({ [AI_CHATS_KEY]: allowed });
+}
+
 // ── Clear All Auth Data ──
 
 export async function clearAllAuthData(): Promise<void> {
   await chrome.storage.session.remove(ACCESS_TOKEN_KEY);
-  await chrome.storage.local.remove([REFRESH_TOKEN_KEY, USER_KEY]);
+  await chrome.storage.local.remove([REFRESH_TOKEN_KEY, USER_KEY, AI_CHATS_KEY]);
 }

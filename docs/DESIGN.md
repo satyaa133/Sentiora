@@ -101,7 +101,7 @@ Sections, in order:
 4. **Before/after** (9.2), then **How it works scroll story** (9.3), then **Extension clip** (9.4).
 5. **Ask band**: "Ask your own library, not the whole internet." with a chat card showing a question, an answer with numbered citations, and the source list.
 6. **Privacy**: guarding Echo + three points: You stay in control (nothing is saved until the user clicks Save; block any site, delete anything) · Sensitive pages are skipped · Export or delete anytime. Followed by the privacy flow diagram (9.5).
-7. **FAQ**: native `<details>` accordion, 4 questions. Leave answers as `[TODO]` where unknown, do not invent pricing.
+7. **FAQ**: native `<details>` accordion, 4 questions. Prices come only from `frontend/src/content/plans.ts` (D19).
 8. **Final CTA**: happy Echo, "Give your reading a memory.", "Add to Chrome".
 9. **Footer**: wordmark, Privacy, Terms, GitHub, Contact.
 
@@ -208,7 +208,7 @@ Use the ghost from section 4 with arms (two rounded strokes), plus props: magnif
 - Faint dot-grid background behind the right column, masked to fade out (no gradients or blobs).
 - H1 "Remember everything you **read**." The last word swaps every 2.6s: read → watch → study → skim → bookmark, with a coral underline that draws in.
 - Sub: "Sentiora saves the articles, PDFs and videos you read, then answers your questions from them, with the sources linked."
-- Buttons: "Add to Chrome" (coral, store link [TODO]) and "See how it works".
+- Buttons: "Get started free" until the store link exists, then "Add to Chrome" (coral) and "See how it works".
 - Trust row (3 dot items): Saves only when you click · Skips banking, health and login pages · Export or delete anytime.
 - **Right column: live demo card** "Try it · sample library":
   - Audience tabs: **Students (default) / Developers / Researchers**, each with its own 10-item sample library and 4 prepared Q&As.
@@ -234,14 +234,14 @@ Two panels: **Without Sentiora** (dashed, muted: a row of tiny jiggling tabs, bo
 - **Replace later** with a real 10–15s MP4/WebM screen recording (`autoplay muted loop playsinline`, poster image, paused under reduced motion). Keep the animated version as fallback until then.
 
 ### 9.5 Privacy flow diagram
-"What happens to a page you visit": 1 You click Save (in the extension, while signed in) → 2 Privacy check (banking, health, login pages and your blocklist) → Skipped (nothing is sent anywhere) / Saved (clean text, title and link only) → 3 Your private vault (only you can search it · export as JSON · delete anytime).
+"What happens when you save a page": 1 You click Save (in the extension, while signed in) → 2 Privacy check (banking, health, login pages and your blocklist) → Skipped (nothing is sent anywhere) / Saved (clean text, title and link only) → 3 Your private vault (only you can search it · export as JSON · delete anytime).
 **Verify** that skipped pages are detected in the content script before any network call; if not, change the copy.
 
 ### 9.6 Header
-Sticky. Nav: How it works · Extension · Ask · Privacy · FAQ. Right: "Echo saved N" chip (landing only), theme toggle, Log in, Add to Chrome. The Add to Chrome button switches from graphite to coral after scrolling past the hero.
+Sticky. Nav: How it works · Extension · Ask · Privacy · Pricing · FAQ. Right: "Echo saved N" chip (landing only), theme toggle, Log in, Add to Chrome. The Add to Chrome button switches from graphite to coral after scrolling past the hero.
 
 ### 9.7 Final landing order
-Header → Hero → Saves-from strip → Before/after → How it works (scroll story) → Extension clip → Ask band → Privacy + flow diagram → FAQ → Final CTA → Footer.
+Header → Hero → Saves-from strip → Before/after → How it works (scroll story) → Extension clip → Ask band → Privacy + flow diagram → Pricing → FAQ → Final CTA → Footer.
 
 ## 10. Extra pages and details
 - **404 page:** large Echo searching with a moving magnifier, "404", "Echo couldn't find this page.", buttons to home and dashboard. Echo roams here too.

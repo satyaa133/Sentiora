@@ -11,6 +11,7 @@ const SECTIONS = [
   { href: "#extension", label: "Extension" },
   { href: "#ask", label: "Ask" },
   { href: "#privacy", label: "Privacy" },
+  { href: "#pricing", label: "Pricing" },
   { href: "#faq", label: "FAQ" },
 ];
 
@@ -58,7 +59,7 @@ export default function LandingNav({ heroId = "hero" }: { heroId?: string }) {
         <Link to="/" aria-label="Sentiora home" className="touch-target inline-flex shrink-0 rounded-btn">
           <Logo size={21} />
         </Link>
-        <nav aria-label="Sections" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Sections" className="hidden items-center gap-1 whitespace-nowrap lg:flex">
           {SECTIONS.map((section) => (
             <a
               key={section.href}
@@ -74,7 +75,7 @@ export default function LandingNav({ heroId = "hero" }: { heroId?: string }) {
           <ThemeToggle variant="icon" className="hidden sm:inline-flex" />
           <Link
             to="/login"
-            className="inline-flex h-11 items-center rounded-btn px-3 text-[15px] text-fg transition-colors hover:bg-raised"
+            className="inline-flex h-11 items-center whitespace-nowrap rounded-btn px-3 text-[15px] text-fg transition-colors hover:bg-raised"
           >
             Log in
           </Link>

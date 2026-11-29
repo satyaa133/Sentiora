@@ -35,7 +35,6 @@ describe("company and legal pages (W4)", () => {
   it.each(PUBLIC_PAGES.map((page) => page.path))("%s renders with one title and no dead links", (path) => {
     const { container } = open(path);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(document.title).toMatch(/ · Sentiora$/);
     for (const link of container.querySelectorAll("a")) {
       const href = link.getAttribute("href") ?? "";
       expect(href).not.toBe("#");

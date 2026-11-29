@@ -8,12 +8,15 @@ import type * as MemoryService from "../services/memoryService";
 import { AVAILABLE_SOURCES } from "../types/sourcePreferences";
 
 const completeOnboardingMock = vi.fn();
+const updateSourcePreference = vi.fn();
+let chatgpt = "not_connected";
 
 vi.mock("../context/AuthContext", () => ({
   useAuth: () => ({
     isAuthenticated: true,
     completeOnboarding: completeOnboardingMock,
-    user: { source_preferences: { webpages: "paused", notion: "active" } },
+    updateSourcePreference,
+    user: { source_preferences: { webpages: "paused", notion: "active", chatgpt } },
   }),
 }));
 
@@ -25,9 +28,11 @@ vi.mock("../services/memoryService", async (importOriginal) => {
 afterEach(() => {
   cleanup();
   completeOnboardingMock.mockReset();
+  updateSourcePreference.mockReset();
+  chatgpt = "not_connected";
 });
 
-const PLANNED = /Notion|GitHub|Twitter|LinkedIn|Substack|ChatGPT|Coming soon/;
+const PLANNED = /Notion|Twitter|LinkedIn|Coming soon/;
 
 describe("available sources", () => {
   it("lists only what can be saved today", () => {
@@ -76,5 +81,38 @@ describe("ConnectedSourcesView", () => {
     render(<ConnectedSourcesView />);
     expect(screen.queryByRole("button", { name: /Pause|Resume|Connect|Add a source/ })).toBeNull();
     expect(screen.getByText(/Nothing is saved on its own/)).toBeInTheDocument();
+  });
+});
+
+describe("AI chats opt-in (D20)", () => {
+  const toggle = () =>
+    screen.getByRole("switch", { name: "Let me save ChatGPT, Claude and Gemini chats" });
+
+  it.each(["not_connected", "paused", ""])("is off when the preference is %j", (value) => {
+    chatgpt = value;
+    render(<ConnectedSourcesView />);
+    expect(toggle()).not.toBeChecked();
+  });
+
+  it("turns on and off through the account's preference", async () => {
+    updateSourcePreference.mockResolvedValue(undefined);
+    render(<ConnectedSourcesView />);
+    fireEvent.click(toggle());
+    await waitFor(() => expect(updateSourcePreference).toHaveBeenCalledWith("chatgpt", "active"));
+    cleanup();
+    chatgpt = "active";
+    render(<ConnectedSourcesView />);
+    expect(toggle()).toBeChecked();
+    fireEvent.click(toggle());
+    await waitFor(() =>
+      expect(updateSourcePreference).toHaveBeenLastCalledWith("chatgpt", "not_connected"),
+    );
+  });
+
+  it("says when it could not be changed", async () => {
+    updateSourcePreference.mockRejectedValueOnce(new Error("Nope"));
+    render(<ConnectedSourcesView />);
+    fireEvent.click(toggle());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nope");
   });
 });

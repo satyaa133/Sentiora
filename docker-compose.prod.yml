@@ -150,6 +150,7 @@ services:
       dockerfile: frontend/Dockerfile
       args:
         VITE_APP_URL: ${APP_BASE_URL:-}
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
     image: sentiora-web:prod
     restart: unless-stopped
     ports:

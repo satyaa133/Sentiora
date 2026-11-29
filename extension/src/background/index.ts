@@ -10,7 +10,10 @@ import {
   setUserBlockedDomains,
 } from "../services/storage";
 import { isPdfUrl, isUrlBlocked, sanitizeUserBlockedDomains } from "../shared/blocklist";
+import { refreshAiChatsAllowed } from "../services/aiChats";
 import { isTrustedAppUrl } from "../shared/appUrl";
+import { initErrorTracking } from "../shared/errorTracking";
+import { aiChatName, githubRepoPage, isGitHubUrl } from "../shared/siteRules";
 import { postCapturePayload, sanitizeCapturePayload } from "../shared/captureUtils";
 import type {
   ExtensionMessage,
@@ -18,6 +21,8 @@ import type {
   PageCaptureStatus,
   YoutubePlayerResponse,
 } from "../shared/types";
+
+initErrorTracking("background");
 
 chrome.runtime.onInstalled.addListener(() => {
   console.info("Sentiora extension background initialized.");
@@ -211,6 +216,14 @@ export async function handleCaptureMessage(payload: CapturePayload): Promise<Cap
 
   if (!(await hasUsableSession())) {
     return { success: false, error: "Sign in to Sentiora to save pages." };
+  }
+
+  // Second check of the site rules, against the signed-in account's own setting.
+  if (isGitHubUrl(sanitized.url) && !githubRepoPage(sanitized.url)) {
+    return { success: false, error: "This page is protected and cannot be captured." };
+  }
+  if (aiChatName(sanitized.url) && !(await refreshAiChatsAllowed())) {
+    return { success: false, error: "Saving AI chats is off. Turn it on in Sources." };
   }
 
   // Check and claim the URL with no await in between, so concurrent messages for

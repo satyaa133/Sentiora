@@ -17,6 +17,7 @@ from app.api.v1.dashboard_routes import router as dashboard_router
 from app.api.v1.feedback_routes import router as feedback_router
 from app.api.v1.health_routes import router as health_router
 from app.api.v1.memory_routes import router as memory_router
+from app.api.v1.plan_routes import router as plan_router
 from app.api.v1.user_routes import router as user_router
 from app.core.config import get_settings
 from app.core.error_tracking import init_error_tracking
@@ -214,6 +215,7 @@ app.include_router(memory_router, prefix=settings.api_v1_prefix)
 app.include_router(ask_router, prefix=settings.api_v1_prefix)
 app.include_router(dashboard_router, prefix=settings.api_v1_prefix)
 app.include_router(feedback_router, prefix=settings.api_v1_prefix)
+app.include_router(plan_router, prefix=settings.api_v1_prefix)
 
 
 if settings.metrics_enabled:

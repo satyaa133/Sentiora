@@ -12,6 +12,13 @@ const REASON: Record<UrlBlockReason | "page" | "internal", string> = {
   page: "This page looks private, like a sign-in form or a page that asks not to be indexed. Echo skips pages like this.",
 };
 
+const SITE_REASON = {
+  ai_chats_off:
+    "Chats can hold private things, so saving them is off. Turn it on in Sources, then save the ones you want.",
+  github_private:
+    "On GitHub, Echo saves only READMEs, files, issues, pull requests and discussions of public repositories. This page isn't one, or Echo can't tell.",
+};
+
 interface ProtectedViewProps {
   /** Hostname of the blocked page, if known. */
   host: string;
@@ -19,6 +26,9 @@ interface ProtectedViewProps {
   rule: UrlBlockReason | null;
   /** A browser page, local file or Sentiora page rather than a sensitive site. */
   internal?: boolean;
+  /** A site's own rule (AI chats, GitHub) refused the page. */
+  site?: keyof typeof SITE_REASON | null;
+  onOpenSources?: () => void;
   onReviewBlockedSites: () => void;
 }
 
@@ -26,6 +36,8 @@ export default function ProtectedView({
   host,
   rule,
   internal = false,
+  site = null,
+  onOpenSources,
   onReviewBlockedSites,
 }: ProtectedViewProps) {
   const [showWhy, setShowWhy] = useState(false);
@@ -38,7 +50,7 @@ export default function ProtectedView({
         Echo won&apos;t save this page
       </h1>
       <p className="mt-2 text-[15px] leading-relaxed text-muted">
-        {REASON[internal ? "internal" : (rule ?? "page")]}
+        {site && !rule ? SITE_REASON[site] : REASON[internal ? "internal" : (rule ?? "page")]}
       </p>
 
       {host ? (
@@ -50,6 +62,11 @@ export default function ProtectedView({
         </div>
       ) : null}
 
+      {site === "ai_chats_off" && !rule && onOpenSources ? (
+        <Button variant="primary" fullWidth onClick={onOpenSources} className="mt-3">
+          Open Sources
+        </Button>
+      ) : null}
       <Button
         variant="secondary"
         fullWidth
@@ -79,7 +96,8 @@ export default function ProtectedView({
       >
         Sentiora skips banking, payment, health, insurance, tax and ID sites it
         recognises, sign-in pages, pages with a visible password field, pages marked
-        noindex, and any site you block in Privacy. This check runs on your device
+        noindex, private GitHub pages, AI chats unless you turn them on, and any site you
+        block in Privacy. This check runs on your device
         before anything is sent.
       </div>
     </section>

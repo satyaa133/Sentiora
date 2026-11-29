@@ -1,6 +1,13 @@
 import { getUrlBlockReason, isPdfUrl } from "../shared/blocklist";
+import { aiChatName } from "../shared/siteRules";
+import { getSiteReason, type SiteReason } from "./siteGuard";
 
-export type SensitivityReason = "blocked_url" | "user_blocked" | "noindex" | "password_field";
+export type SensitivityReason =
+  | "blocked_url"
+  | "user_blocked"
+  | "noindex"
+  | "password_field"
+  | SiteReason;
 
 function isVisiblePasswordField(): boolean {
   const passwordInputs = document.querySelectorAll<HTMLInputElement>('input[type="password"]');
@@ -16,9 +23,11 @@ function isVisiblePasswordField(): boolean {
 /**
  * Runs in the page before any extraction or message, so a sensitive page never
  * leaves the browser. `userDomains` are the sites blocked in the Privacy Center.
+ * `aiChatsAllowed` is the user's opt-in for AI chats (off by default).
  */
 export function getPageSensitivityReason(
   userDomains: readonly string[] = [],
+  aiChatsAllowed = false,
 ): SensitivityReason | null {
   const url = window.location.href;
   const blockReason = getUrlBlockReason(url, { allowLocalPdf: isPdfUrl(url), userDomains });
@@ -30,8 +39,12 @@ export function getPageSensitivityReason(
     return "user_blocked";
   }
 
+  const siteReason = getSiteReason(url, aiChatsAllowed);
+  if (siteReason) return siteReason;
+
+  // Chat sites mark every conversation noindex; here the user turned chats on.
   const noindexMeta = document.querySelector('meta[name="robots"][content*="noindex"]');
-  if (noindexMeta) {
+  if (noindexMeta && !aiChatName(url)) {
     return "noindex";
   }
 
@@ -43,6 +56,9 @@ export function getPageSensitivityReason(
   return null;
 }
 
-export function isCurrentPageSensitive(userDomains: readonly string[] = []): boolean {
-  return getPageSensitivityReason(userDomains) !== null;
+export function isCurrentPageSensitive(
+  userDomains: readonly string[] = [],
+  aiChatsAllowed = false,
+): boolean {
+  return getPageSensitivityReason(userDomains, aiChatsAllowed) !== null;
 }

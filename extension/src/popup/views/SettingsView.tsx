@@ -1,10 +1,6 @@
-import { Button, IconLogOut, ThemeToggle, Toggle } from "@shared/ui";
+import { Button, IconLogOut, ThemeToggle } from "@shared/ui";
 
 interface SettingsViewProps {
-  autoDetectSensitive: boolean;
-  onAutoDetectSensitiveChange: (value: boolean) => void;
-  showSaveConfirmation: boolean;
-  onShowSaveConfirmationChange: (value: boolean) => void;
   email: string | undefined;
   itemCount: number | null;
   onSignOut: () => void;
@@ -12,10 +8,6 @@ interface SettingsViewProps {
 }
 
 export default function SettingsView({
-  autoDetectSensitive,
-  onAutoDetectSensitiveChange,
-  showSaveConfirmation,
-  onShowSaveConfirmationChange,
   email,
   itemCount,
   onSignOut,
@@ -24,19 +16,6 @@ export default function SettingsView({
   return (
     <section className="space-y-5 px-5 pb-5 pt-5">
       <h1 className="font-display text-[22px] font-bold tracking-tight">Settings</h1>
-
-      <div className="divide-y divide-line-soft rounded-card border border-line px-4">
-        <Toggle
-          label="Auto-detect sensitive pages"
-          checked={autoDetectSensitive}
-          onChange={onAutoDetectSensitiveChange}
-        />
-        <Toggle
-          label="Show save confirmation"
-          checked={showSaveConfirmation}
-          onChange={onShowSaveConfirmationChange}
-        />
-      </div>
 
       <div className="space-y-2">
         <h2 className="text-[15px] font-semibold">Appearance</h2>

@@ -20,11 +20,12 @@ import {
 } from "../services/storage";
 import {
   extApiFetch,
-  ExtApiError,
   attemptTokenRefresh,
 } from "../services/extApiClient";
 import { getUrlBlockReason, isInternalUrl, isPdfUrl } from "../shared/blocklist";
 import { sendCaptureMessage } from "../shared/captureUtils";
+import { refreshAiChatsAllowed } from "../services/aiChats";
+import { aiChatName } from "../shared/siteRules";
 import { appPageUrl } from "../shared/appUrl";
 import type { CapturePayload, PageCaptureStatus } from "../shared/types";
 
@@ -103,6 +104,7 @@ interface ForceCaptureResponse {
   payload?: CapturePayload;
   skipped?: boolean;
   reason?: string;
+  detail?: string;
   error?: string;
   extractionMs?: number;
 }
@@ -153,6 +155,8 @@ export default function App() {
   const [activeTabId, setActiveTabId] = useState<number | null>(null);
   // The ready view leads with whether this page is already saved.
   const [pageStatus, setPageStatus] = useState<PageStatus>("checking");
+  // Why the page itself (not a URL rule) may not be saved, when known.
+  const [pageReason, setPageReason] = useState<string | null>(null);
   const [userBlockedDomains, setUserBlockedDomains] = useState<string[]>([]);
 
   // Last save, for the saved view and Undo (only set when the save created a new memory).
@@ -170,10 +174,6 @@ export default function App() {
   // Manual note fields
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
-
-  // Settings toggles
-  const [autoDetectSensitive, setAutoDetectSensitive] = useState(true);
-  const [showSaveConfirmation, setShowSaveConfirmation] = useState(true);
 
   async function syncAuthToBackground() {
     const token = await getAccessToken();
@@ -224,7 +224,7 @@ export default function App() {
         files: ["content.js"],
       });
     } catch {
-      // Restricted pages cannot receive content scripts; caller may use fallback.
+      // Restricted pages cannot receive content scripts; the save then fails.
     }
   }
   async function fetchItemCount() {
@@ -371,10 +371,17 @@ export default function App() {
         userDomains: domains,
       });
       let blocked = rule !== null;
+      let reason: string | null = null;
+      if (!blocked && aiChatName(activeTabRawUrl) && !(await refreshAiChatsAllowed())) {
+        blocked = true;
+        reason = "ai_chats_off";
+      }
       if (!blocked && activeTabId !== null && (await pingTab(activeTabId))) {
-        blocked = (await requestSensitivity(activeTabId)) !== null;
+        reason = await requestSensitivity(activeTabId);
+        blocked = reason !== null;
       }
       if (cancelled) return;
+      setPageReason(reason);
       if (blocked) {
         setPageStatus("blocked");
         setViewState((view) => (view === "ready" ? "sensitive" : view));
@@ -427,64 +434,6 @@ export default function App() {
     setViewState("auth");
   }
 
-  async function performFallbackCapture(tab: chrome.tabs.Tab): Promise<boolean> {
-    if (!tab.url || !tab.title) {
-      setCaptureError("Unable to read the active tab URL or title.");
-      return false;
-    }
-
-    const urlStr = tab.url.slice(0, 2048);
-    const userDomains = await getUserBlockedDomains();
-    if (getUrlBlockReason(urlStr, { allowLocalPdf: isPdfUrl(urlStr), userDomains })) {
-      setCaptureError("This page is protected and cannot be captured.");
-      setViewState("sensitive");
-      return false;
-    }
-    const titleStr = tab.title.trim().slice(0, 1024);
-    let sourceType: "webpage" | "youtube" | "pdf" = "webpage";
-    let thumbnailUrl: string | undefined;
-
-    if (urlStr.includes("youtube.com")) {
-      sourceType = "youtube";
-      try {
-        const urlParams = new URL(urlStr).searchParams;
-        const v = urlParams.get("v");
-        if (v) {
-          thumbnailUrl = `https://img.youtube.com/vi/${v}/hqdefault.jpg`;
-        }
-      } catch {
-        // Ignore URL parse
-      }
-    } else if (urlStr.endsWith(".pdf") || urlStr.includes(".pdf")) {
-      sourceType = "pdf";
-    }
-
-    try {
-      const resp = await extApiFetch<{ id?: string }>("/memory-items", {
-        method: "POST",
-        body: JSON.stringify({
-          source_type: sourceType,
-          url: urlStr,
-          title: titleStr,
-          content: `Captured ${sourceType} content: ${titleStr}. Open the dashboard to view full extracted content when available.`,
-          thumbnail_url: thumbnailUrl,
-        }),
-      });
-      setSavedMemoryId(resp.data?.id ?? null);
-      return true;
-    } catch (err) {
-      const message =
-        err instanceof ExtApiError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : "Capture request failed.";
-      setCaptureError(message);
-      console.warn("Direct capture post failed:", err);
-      return false;
-    }
-  }
-
   async function handleSaveCurrentPage() {
     if (isCapturing) return;
 
@@ -529,7 +478,6 @@ export default function App() {
       if (!isCurrentCapture()) return;
 
       let response: ForceCaptureResponse | null = null;
-      let usedFallback = false;
 
       try {
         response = await withTimeout(
@@ -541,21 +489,28 @@ export default function App() {
         );
       } catch (err) {
         const message = err instanceof Error ? err.message : "Extraction failed.";
-        const noReceiver = message.includes("Receiving end does not exist");
-        if (!noReceiver) {
-          fail(message);
-          return;
-        }
-        usedFallback = true;
+        // Without the page's own checks nothing may be saved, not even its title.
+        fail(
+          message.includes("Receiving end does not exist")
+            ? "Echo can't read this page. Reload it and try again."
+            : message,
+        );
+        return;
       }
 
       if (!isCurrentCapture()) return;
 
       if (response?.skipped && response.reason === "sensitive") {
         setCaptureError("This page is protected and cannot be captured.");
+        setPageReason(response.detail ?? null);
         setPageStatus("blocked");
         setViewState("sensitive");
         setIsCapturing(false);
+        return;
+      }
+
+      if (response?.skipped && response.reason === "paywalled") {
+        fail("Only part of this article is visible to you, so Echo didn't save it.");
         return;
       }
 
@@ -565,7 +520,9 @@ export default function App() {
             ? "Could not extract a YouTube transcript for this video. Captions may be disabled."
             : activeTabType === "pdf"
               ? "Could not extract text from this PDF. For local files, enable Allow access to file URLs on the Sentiora extension, or upload the PDF from the dashboard."
-              : "Could not extract readable content from this page.";
+              : aiChatName(activeTabRawUrl)
+                ? "Echo couldn't find a conversation on this page. Open a chat with at least one reply."
+                : "Could not extract readable content from this page.";
         fail(detail);
         return;
       }
@@ -579,12 +536,6 @@ export default function App() {
       if (response?.payload) {
         saved = await withTimeout(
           postCaptureFromPopup(response.payload),
-          SAVE_TIMEOUT_MS,
-          "Saving timed out. The vault did not confirm this memory.",
-        );
-      } else if (usedFallback && activeTabType === "webpage") {
-        saved = await withTimeout(
-          performFallbackCapture(activeTab),
           SAVE_TIMEOUT_MS,
           "Saving timed out. The vault did not confirm this memory.",
         );
@@ -806,16 +757,16 @@ export default function App() {
               : null
           }
           internal={Boolean(activeTabRawUrl) && isInternalUrl(activeTabRawUrl)}
+          site={
+            pageReason === "ai_chats_off" || pageReason === "github_private" ? pageReason : null
+          }
+          onOpenSources={() => openAppPage("/sources")}
           onReviewBlockedSites={() => openAppPage("/privacy")}
         />
       )}
 
       {isAuthenticated && viewState === "settings" && (
         <SettingsView
-          autoDetectSensitive={autoDetectSensitive}
-          onAutoDetectSensitiveChange={setAutoDetectSensitive}
-          showSaveConfirmation={showSaveConfirmation}
-          onShowSaveConfirmationChange={setShowSaveConfirmation}
           email={user?.email}
           itemCount={itemCount}
           onSignOut={handleSignOut}
