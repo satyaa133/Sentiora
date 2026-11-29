@@ -12,6 +12,6 @@ class PlanService:
     def __init__(self, db: DBSession) -> None:
         self.waitlist = PlanWaitlistRepository(db)
 
-    def join_waitlist(self, user_id: UUID, choice: WaitlistChoice) -> WaitlistChoice:
-        self.waitlist.upsert(user_id, choice.plan, choice.interval)
-        return choice
+    def join_waitlist(self, user_id: UUID, choice: WaitlistChoice) -> bool:
+        """Save the choice; True when the user has just joined."""
+        return self.waitlist.upsert(user_id, choice.plan, choice.interval)

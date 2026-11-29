@@ -155,10 +155,12 @@ def get_current_user_me(
 def verify_email(
     req: VerifyEmailRequest,
     request: Request,
+    background: BackgroundTasks,
     db: Annotated[DBSession, Depends(get_db)],
 ) -> dict:
     limit_verify_code(request, req.email)
-    EmailVerificationService(db).verify(req.email, req.code)
+    user_id = EmailVerificationService(db).verify(req.email, req.code)
+    queue_account_email("welcome", user_id, background)
     return {
         "success": True,
         "data": {"message": "Your email is confirmed."},
@@ -260,12 +262,14 @@ def reset_password(
 def change_password(
     req: ChangePasswordRequest,
     request: Request,
+    background: BackgroundTasks,
     db: Annotated[DBSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
     limit_password_check(request, str(current_user.id))
     service = AuthService(db)
     service.change_password(current_user.id, req)
+    queue_account_email("password_changed", current_user.id, background)
     return {
         "success": True,
         "data": {"message": "Password changed successfully."},

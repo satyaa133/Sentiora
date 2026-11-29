@@ -104,8 +104,8 @@ class EmailVerificationService:
         user = self.users.get_by_email(email)
         return user.id if user and user.is_active and must_verify(user) else None
 
-    def verify(self, email: str, code: str) -> None:
-        """Mark the email verified. Every failure looks the same."""
+    def verify(self, email: str, code: str) -> UUID:
+        """Mark the email verified; returns the account. Every failure looks the same."""
         user_id = self.account_to_verify(email)
         # An unknown address does the same work against an id nobody has.
         target = user_id or UUID(int=0)
@@ -120,3 +120,4 @@ class EmailVerificationService:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=_INVALID)
         user.is_email_verified = True
         self.db.commit()
+        return user.id

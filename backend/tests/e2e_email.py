@@ -9,8 +9,9 @@ import sys
 
 def install() -> None:
     from app.services import email_service
+    from app.services.email_templates import Email
 
-    def deliver(to: str, email: email_service.Email) -> bool:
+    def deliver(to: str, email: Email) -> bool:
         with open(os.environ["E2E_OUTBOX"], "a", encoding="utf8") as outbox:
             outbox.write(json.dumps({"to": to, "subject": email.subject, "text": email.text}) + "\n")
         return True

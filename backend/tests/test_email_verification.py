@@ -19,7 +19,7 @@ from app.core.disposable_domains import DISPOSABLE_DOMAINS, is_disposable
 from app.core.redis_client import shared_redis
 from app.main import app
 from app.services import account_email_service, email_service
-from app.services.email_service import Email
+from app.services.email_templates import Email
 
 client = TestClient(app)
 PASSWORD = "VerifyPassword123!"
@@ -81,8 +81,8 @@ def _resend(email: str):
 
 
 def _code(outbox: list[tuple[str, Email]], address: str) -> str:
-    mail = [email for to, email in outbox if to == address][-1]
-    match = re.match(r"^(\d{6})\n", mail.text)
+    mail = [m for to, m in outbox if to == address and "Confirm" in m.subject][-1]
+    match = re.search(r"^(\d{6})$", mail.text, re.M)
     assert match
     return match.group(1)
 

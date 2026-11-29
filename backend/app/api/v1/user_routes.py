@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 from sqlalchemy.orm import Session as DBSession
 
 from app.api.deps import get_current_user, get_db
@@ -9,6 +9,7 @@ from app.schemas.envelope import response_meta
 from app.core.rate_limit import limit_password_check
 from app.schemas.privacy import DeleteAccountRequest, PrivacyConsentRequest
 from app.schemas.profile import ProfileUpdateRequest
+from app.services.account_email_service import send_account_deleted
 from app.services.account_service import AccountService
 from app.schemas.source_preference import (
     BulkSourcePreferencesRequest,
@@ -204,12 +205,17 @@ def accept_privacy_notice(
 def delete_account(
     req: DeleteAccountRequest,
     request: Request,
+    background: BackgroundTasks,
     db: Annotated[DBSession, Depends(get_db)],
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> dict:
     # Password guesses count against the same limit as sign-in attempts.
     limit_password_check(request, str(current_user.id))
+    # Read before the deletion; afterwards there is nothing left to read.
+    address, profile = current_user.email, current_user.profile
+    name, zone = (profile.display_name, profile.timezone) if profile else (None, "UTC")
     AccountService(db).delete_account(current_user, req.password)
+    send_account_deleted(address, name, zone, background)
     return {
         "success": True,
         "data": {"message": "Your account and everything saved in it were deleted."},
