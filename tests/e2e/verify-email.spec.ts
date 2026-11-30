@@ -17,7 +17,7 @@ async function codeFor(address: string): Promise<string> {
       () => {
         try {
           const mails = readFileSync(OUTBOX, "utf8").trim().split("\n").map((line) => JSON.parse(line));
-          code = /^(\d{6})/.exec(mails.filter((m) => m.to === address).pop()?.text ?? "")?.[1] ?? "";
+          code = /^(\d{6})$/m.exec(mails.filter((m) => m.to === address).pop()?.text ?? "")?.[1] ?? "";
         } catch {
           code = "";
         }

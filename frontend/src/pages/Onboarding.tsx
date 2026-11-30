@@ -182,7 +182,7 @@ export default function Onboarding() {
                     {
                       icon: <IconMessage size={20} />,
                       title: "Ask, with sources",
-                      body: "Answers come only from what you saved, each one linked back.",
+                      body: "Answers link back to what you saved.",
                     },
                   ]}
                 />

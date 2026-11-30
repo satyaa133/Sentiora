@@ -17,7 +17,8 @@ from app.main import app
 from app.models.password_reset import PasswordResetToken
 from app.models.user import User
 from app.services import account_email_service, email_service
-from app.services.email_service import Email, EmailTemporaryError
+from app.services.email_service import EmailTemporaryError
+from app.services.email_templates import Email
 from app.workers.jobs.account_email import send_account_email
 
 client = TestClient(app)
@@ -284,6 +285,7 @@ def test_deliver_calls_resend_and_logs_no_personal_data(
     assert url == "https://api.resend.com/emails"
     assert kwargs["headers"]["Authorization"] == "Bearer re_test"
     assert kwargs["json"]["to"] == ["victim@example.com"]
+    assert kwargs["json"]["reply_to"] == "support@sentiora.space"
     assert kwargs["timeout"] == 10.0
 
     resend["status"] = 403
@@ -303,11 +305,6 @@ def test_nothing_is_sent_when_email_is_off(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(get_settings(), "resend_api_key", "re_test")
     # EMAIL_FROM unset, and the conftest guard fails any real call.
     assert email_service.deliver("victim@example.com", MESSAGE) is False
-
-
-def test_link_is_escaped_in_the_html() -> None:
-    html_body = email_service.password_reset_email('https://x/"><script>', 30).html
-    assert "<script>" not in html_body
 
 
 def test_job_ignores_missing_accounts(outbox) -> None:

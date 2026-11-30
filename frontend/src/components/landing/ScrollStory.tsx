@@ -129,7 +129,7 @@ const BEATS: Beat[] = [
   },
   {
     title: "Ask, with sources",
-    body: "Answers come only from what you saved, each claim linked to its page.",
+    body: "Answers link back to what you saved, claim by claim.",
     scene: <AskScene />,
   },
 ];

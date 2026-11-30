@@ -369,7 +369,7 @@ const SUBPROCESSORS: PublicPage = {
                 "Written AI answers and summaries",
                 "Your question, recent conversation and relevant parts of your saves; a save's text for summaries",
               ],
-              ["Resend", "Account emails such as password reset", "Your email address and the email"],
+              ["Resend", "Account emails: codes, welcome, password and account notices, waitlist", "Your email address and the email"],
               [
                 "Sentry (only while error reports are switched on)",
                 "Finding crashes in the website and extension",

@@ -32,7 +32,7 @@ export default function AskBand() {
             Ask your own library, not the whole internet.
           </h2>
           <p className="mt-4 max-w-md text-[17px] leading-relaxed text-on-inverse-muted">
-            Answers come only from pages you saved. If your memory doesn&apos;t know,
+            Instant answers come only from pages you saved. If your memory doesn&apos;t know,
             Sentiora says so instead of guessing.
           </p>
         </div>
