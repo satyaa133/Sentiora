@@ -6,6 +6,8 @@
  * limited to {{companyField}} and [label](/path or mailto:).
  */
 
+import { companyValue } from "../company";
+
 export type Block = string | { list: string[] } | { table: { head: string[]; rows: string[][] } };
 
 export interface Section {
@@ -420,29 +422,47 @@ const ABOUT: PublicPage = {
   ],
 };
 
+/** The inbox every topic shares, or null when they differ or one is unknown. */
+function sharedInbox(): string | null {
+  const fields = ["supportEmail", "privacyEmail", "grievanceEmail", "securityEmail"] as const;
+  const inboxes = new Set(fields.map(companyValue));
+  const [only] = inboxes;
+  return inboxes.size === 1 && only ? only : null;
+}
+
+const CONTACT_EMAIL: Block[] = sharedInbox()
+  ? [
+      "For anything, write to {{supportEmail}}:",
+      {
+        list: [
+          "help with your account",
+          "privacy questions and requests",
+          "complaints, for our grievance officer, {{grievanceOfficer}}",
+          "security problems (see [how to report one](/security))",
+        ],
+      },
+    ]
+  : [
+      {
+        table: {
+          head: ["For", "Write to"],
+          rows: [
+            ["Help with your account", "{{supportEmail}}"],
+            ["Privacy questions and requests", "{{privacyEmail}}"],
+            ["Complaints (grievance officer: {{grievanceOfficer}})", "{{grievanceEmail}}"],
+            ["Security problems", "{{securityEmail}}"],
+          ],
+        },
+      },
+    ];
+
 const CONTACT: PublicPage = {
   path: "/contact",
   title: "Contact",
   intro: "Write to us and a person will read it.",
   legal: false,
   sections: [
-    {
-      id: "email",
-      heading: "Email",
-      blocks: [
-        {
-          table: {
-            head: ["For", "Write to"],
-            rows: [
-              ["Help with your account", "{{supportEmail}}"],
-              ["Privacy questions and requests", "{{privacyEmail}}"],
-              ["Complaints (grievance officer: {{grievanceOfficer}})", "{{grievanceEmail}}"],
-              ["Security problems", "{{securityEmail}}"],
-            ],
-          },
-        },
-      ],
-    },
+    { id: "email", heading: "Email", blocks: CONTACT_EMAIL },
     { id: "post", heading: "Post", blocks: ["{{legalName}}, {{address}}"] },
   ],
 };
